@@ -17,7 +17,7 @@ export function IndexPage() {
         {users.isPending ? (
           <span className="text-muted-foreground">checking…</span>
         ) : users.isError ? (
-          <span className="font-medium text-destructive">not reachable ({users.error.message})</span>
+          <span className="font-medium text-destructive">{users.error.message}</span>
         ) : (
           <span className="font-medium text-emerald-700">reachable, {users.data.length} users</span>
         )}

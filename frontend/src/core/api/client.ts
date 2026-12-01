@@ -64,6 +64,6 @@ async function toApiRequestError(response: Response): Promise<ApiRequestError> {
   // Not our JSON: almost always Vite's proxy failing because the backend isn't running.
   return new ApiRequestError(
     response.status,
-    response.status >= 500 ? 'Backend not reachable. Is it running on port 8080?' : response.statusText,
+    response.status >= 500 ? 'Not reachable. Is the backend running on port 8080?' : response.statusText,
   )
 }
