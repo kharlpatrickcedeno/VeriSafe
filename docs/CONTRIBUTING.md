@@ -174,7 +174,7 @@ Suggested tab/nav `order` values: Report 10, My Reports 20, Map 30, Inbox 40; Re
 
 The repo stays private on the free plan. Branch protection, rulesets and code-owner reviews need GitHub Pro on a private repo, so `Settings → Branches` stays empty and the rules above are a team agreement.
 
-1. **Settings → Collaborators:** Hanz and Gavin have the **Write** role and have accepted the invite.
+1. **Settings → Collaborators:** Sir Lance (Professor), Hanz and Gavin are listed as **Collaborator**
 2. **Settings → General → Pull Requests:**
    - Keep **Allow merge commits** ticked; untick **Allow squash merging** and **Allow rebase merging**. Those rewrite your commits into new ones, so the next `git merge main` into your long-lived feature branch runs into conflicts.
    - Leave **Automatically delete head branches** unticked, or GitHub deletes your feature branch after every merged PR.
