@@ -1,0 +1,122 @@
+package com.cituccs.verisafe.controller.common;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import com.cituccs.verisafe.entity.common.User;
+import com.cituccs.verisafe.repository.common.UserRepository;
+import com.cituccs.verisafe.seed.common.UserSeeder;
+
+// Plain @SpringBootTest + MockMvc from the context, so all test classes share one app and one H2 database.
+@SpringBootTest
+class UserApiTests {
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private UserSeeder userSeeder;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    @Test
+    void seederRunsOnceAndNeverDuplicates() {
+        assertThat(userRepository.count()).isEqualTo(14);
+        userSeeder.run(new DefaultApplicationArguments());
+        assertThat(userRepository.count()).isEqualTo(14);
+        assertThat(userRepository.findByEmail(UserSeeder.NO_DEVICE_TOKEN_EMAIL).orElseThrow().getDeviceToken()).isNull();
+    }
+
+    @Test
+    void meReturnsTheUserNamedInTheHeader() throws Exception {
+        User ramon = userRepository.findByEmail(UserSeeder.OFFICER_1_EMAIL).orElseThrow();
+
+        mockMvc.perform(get("/api/users/me").header("X-User-Id", ramon.getUserId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(ramon.getUserId()))
+                .andExpect(jsonPath("$.name").value("Officer Ramon Villanueva"))
+                .andExpect(jsonPath("$.email").value(UserSeeder.OFFICER_1_EMAIL))
+                .andExpect(jsonPath("$.role").value("SECURITY"))
+                .andExpect(jsonPath("$.createdAt").isString())
+                .andExpect(jsonPath("$.deviceToken").doesNotExist());
+    }
+
+    @Test
+    void missingHeaderGives401InApiErrorShape() throws Exception {
+        mockMvc.perform(get("/api/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value(containsString("X-User-Id")))
+                .andExpect(jsonPath("$.fieldErrors").isMap())
+                .andExpect(jsonPath("$.timestamp").isString());
+    }
+
+    @Test
+    void unknownUserGives401() throws Exception {
+        mockMvc.perform(get("/api/users/me").header("X-User-Id", "999999"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(containsString("No user with id 999999")));
+    }
+
+    @Test
+    void nonNumericHeaderGives401() throws Exception {
+        mockMvc.perform(get("/api/users/me").header("X-User-Id", "abc"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(containsString("must be a number")));
+    }
+
+    @Test
+    void listsAllUsersDemoUserFirst() throws Exception {
+        mockMvc.perform(get("/api/users"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(14))
+                .andExpect(jsonPath("$[0].email").value(UserSeeder.DEMO_USER_EMAIL));
+    }
+
+    @Test
+    void filtersByRoleVillanuevaFirst() throws Exception {
+        mockMvc.perform(get("/api/users").param("role", "SECURITY"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].name").value("Officer Ramon Villanueva"));
+
+        mockMvc.perform(get("/api/users").param("role", "CAMPUS_USER"))
+                .andExpect(jsonPath("$.length()").value(11));
+    }
+
+    @Test
+    void unknownRoleGives400ListingTheAllowedValues() throws Exception {
+        mockMvc.perform(get("/api/users").param("role", "BOSS"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(containsString("CAMPUS_USER, SECURITY, ADMIN")));
+    }
+
+    @Test
+    void unknownApiPathGives404InApiErrorShape() throws Exception {
+        mockMvc.perform(get("/api/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
+    }
+}

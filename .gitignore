@@ -1,35 +1,30 @@
-# Files git must never upload: secrets, build output, downloaded packages, editor settings.
-
-# --- Secrets -------------------------------------------------------------
-# Your MySQL password lives here. Copy backend/local.properties.example instead.
+# Secrets
 **/local.properties
 .env.local
 .env.*.local
 
-# --- Frontend (frontend/) -------------------------------------------------
+# Frontend
 node_modules/
 dist/
 dist-ssr/
 
-# --- Backend (backend/) ---------------------------------------------------
+# Backend
 backend/target/
 backend/bin/
-# Files VS Code's Java extension and Eclipse/STS create
 .classpath
 .project
 .settings/
 .factorypath
 .sts4-cache/
 
-# --- Editors and OS -------------------------------------------------------
+# Editors and OS
 .idea/
 *.iml
-# Ignore VS Code settings, but keep the recommended-extensions list
 **/.vscode/*
 !**/.vscode/extensions.json
 .DS_Store
 Thumbs.db
 
-# --- Logs -----------------------------------------------------------------
+# Logs
 *.log
 logs/

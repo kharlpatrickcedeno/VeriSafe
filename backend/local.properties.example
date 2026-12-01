@@ -1,0 +1,3 @@
+# Copy to local.properties and fill in your MySQL root password.
+# local.properties is git-ignored, so each member keeps their own password out of GitHub.
+spring.datasource.password=
