@@ -17,7 +17,7 @@ How we split the work so each feature builds, runs and demos on its own. Setup a
 - frontend: `src/core/`, `src/components/ui/`, `src/lib/`, `App.tsx`, `main.tsx`, `IndexPage.tsx`, `index.css`, `package.json`, the config files
 - `docs/`, `.github/`, root files
 
-Core changes go in their own PR that **all three review**. CODEOWNERS requests the reviews automatically. Adding a library (`pom.xml` or `package.json`) or a shadcn component (`npx shadcn add <name>`) is a core change.
+Core changes go in their own PR that **all three review**. `.github/CODEOWNERS` records who owns which folder; on our private repo GitHub doesn't act on it, so request reviewers yourself (see below). Adding a library (`pom.xml` or `package.json`) or a shadcn component (`npx shadcn add <name>`) is a core change.
 
 ## Rules
 
@@ -35,17 +35,35 @@ Core changes go in their own PR that **all three review**. CODEOWNERS requests t
 
 ## Branches and pull requests
 
+The repo is private on GitHub's free plan, so GitHub **can't enforce** any of these rules (no branch protection, no automatic code-owner reviews). They hold because we all follow them.
+
+- **Never push to `main`.** Everything reaches `main` through a pull request.
 - Branches: `feature/reporting` (Hanz), `feature/review` (Kharl), `feature/alerts` and `feature/account` (Gavin). Create yours from the current `main`.
 - Small PRs into `main`, often. Entities first (see [ENTITIES.md](ENTITIES.md#entities-first-rule)).
-- **Update your branch with `git merge main`, not rebase.** Merging never needs a force-push.
+- **Update your branch with `git merge main`, not rebase.** Merging never needs a force-push. Never use `git push --force`.
 - Commit messages: `type(scope): what changed`.
   - type: `feat`, `fix`, `chore`, `docs`, `test`, `refactor`
   - scope: `reporting`, `review`, `alerts`, `account`, `core`
   - e.g. `feat(review): add confirm dialog`, `fix(alerts): count failed deliveries`, `chore(core): bump vite`
 
+### Reviewing and merging
+
+| PR type | Request as reviewers | Merge when |
+|---|---|---|
+| Feature (only your folders) | At least one other member | 1 approval + CI green |
+| Core (anything outside your folders) | Both other members | 2 approvals + CI green |
+
+1. Open the PR, then use **Reviewers** (right sidebar) to request the people above.
+2. Reviewers check the [PR checklist](#pr-checklist) and either **Approve** or **Request changes**.
+3. Once the approvals are in and the checks show a green ✓, **the author** clicks **Merge pull request** (merge commit). The button isn't greyed out when CI fails or approvals are missing, so check before you click.
+4. Keep your branch. Don't click "Delete branch" after merging; you'll keep working on it.
+
+Pushed to `main` by mistake? Tell Kharl. We undo it with `git revert` in a PR, never by force-pushing.
+
 ### PR checklist
 
-- [ ] I touched only my folders, **or** this is a core PR with all three as reviewers.
+- [ ] I touched only my folders, **or** this is a core PR with both other members as reviewers.
+- [ ] I requested the right reviewers and have the approvals (feature: 1, core: 2).
 - [ ] CI is green.
 - [ ] It runs with only my feature on (`verisafe.features.*` / `VITE_FEATURES`).
 - [ ] Service methods are commented with their diagram step.
@@ -152,13 +170,12 @@ public class ReviewController {
 
 Suggested tab/nav `order` values: Report 10, My Reports 20, Map 30, Inbox 40; Review Queue 10, Assignments 20, Alerts 30.
 
-## Branch protection (Kharl, once)
+## Repository settings (Kharl, once)
 
-CODEOWNERS only *requests* reviews. To *require* PRs on `main`:
+The repo stays private on the free plan. Branch protection, rulesets and code-owner reviews need GitHub Pro on a private repo, so `Settings → Branches` stays empty and the rules above are a team agreement.
 
-1. GitHub → repo → **Settings → Branches → Add branch protection rule**, branch name pattern `main`. On a private repo this needs GitHub Pro, free with the [GitHub Student Developer Pack](https://education.github.com/pack).
-2. Tick **Require a pull request before merging** → **Require approvals: 1**.
-3. Tick **Require status checks to pass before merging** and select the CI jobs (they appear after CI has run once).
-4. **Leave "Require review from Code Owners" unticked.** Each member is the only code owner of their own folders, and GitHub never lets you approve your own PR, so with it ticked no feature PR could ever merge.
-
-Core PRs: request all three and wait for both other members to approve, even though GitHub only enforces one.
+1. **Settings → Collaborators:** Hanz and Gavin have the **Write** role and have accepted the invite.
+2. **Settings → General → Pull Requests:**
+   - Keep **Allow merge commits** ticked; untick **Allow squash merging** and **Allow rebase merging**. Those rewrite your commits into new ones, so the next `git merge main` into your long-lived feature branch runs into conflicts.
+   - Leave **Automatically delete head branches** unticked, or GitHub deletes your feature branch after every merged PR.
+3. **CI minutes:** private repos on the free plan get 2,000 GitHub Actions minutes a month, and every push to a PR or `main` runs 10 CI jobs. Push when a piece of work is ready rather than after every commit. Usage: [github.com/settings/billing](https://github.com/settings/billing) on Kharl's account.

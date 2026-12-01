@@ -1,4 +1,5 @@
-# Later lines win. Anything not matched below is core: all three are requested.
+# Who owns which folder (later lines win; anything unmatched is core).
+# GitHub doesn't act on this file in a private repo without Pro; request reviewers by hand (docs/CONTRIBUTING.md).
 *                    @kharlpatrickcedeno @hanzivanhermosada @gavinrianluyao
 **/reporting/        @hanzivanhermosada
 **/review/           @kharlpatrickcedeno
