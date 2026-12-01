@@ -1,24 +1,35 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Files git must never upload: secrets, build output, downloaded packages, editor settings.
 
-node_modules
-dist
-dist-ssr
-*.local
+# --- Secrets -------------------------------------------------------------
+# Your MySQL password lives here. Copy backend/local.properties.example instead.
+**/local.properties
+.env.local
+.env.*.local
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# --- Frontend (frontend/) -------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+
+# --- Backend (backend/) ---------------------------------------------------
+backend/target/
+backend/bin/
+# Files VS Code's Java extension and Eclipse/STS create
+.classpath
+.project
+.settings/
+.factorypath
+.sts4-cache/
+
+# --- Editors and OS -------------------------------------------------------
+.idea/
+*.iml
+# Ignore VS Code settings, but keep the recommended-extensions list
+**/.vscode/*
+!**/.vscode/extensions.json
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# --- Logs -----------------------------------------------------------------
+*.log
+logs/
