@@ -14,10 +14,10 @@ How we split the work so each feature builds, runs and demos on its own. Setup a
 
 **Everything else is core**, including:
 - backend: `config/`, `exception/`, `util/`, every `common/` package, `VerisafeApplication.java`, `application.properties`, `pom.xml`
-- frontend: `src/core/`, `src/components/ui/`, `src/lib/`, `App.tsx`, `main.tsx`, `IndexPage.tsx`, `index.css`, `package.json`, the config files
+- frontend: `src/core/`, `src/components/ui/`, `src/lib/`, `App.jsx`, `main.jsx`, `IndexPage.jsx`, `index.css`, `package.json`, the config files
 - `docs/`, `.github/`, root files
 
-Core changes go in their own PR that **all three review**. `.github/CODEOWNERS` records who owns which folder; on our private repo GitHub doesn't act on it, so request reviewers yourself (see below). Adding a library (`pom.xml` or `package.json`) or a shadcn component (`npx shadcn add <name>`) is a core change.
+Core changes go in their own PR that **all three review**. `.github/CODEOWNERS` lists who approves each folder: a member's folders are approved by the other two, core by any of us except the author. GitHub requests them as reviewers automatically. Adding a library (`pom.xml` or `package.json`) or a shadcn component (`npx shadcn add <name>`) is a core change.
 
 ## Rules
 
@@ -25,19 +25,19 @@ Core changes go in their own PR that **all three review**. `.github/CODEOWNERS` 
 2. **Read anything, write only your own tables.** The two exceptions are listed in [ENTITIES.md → Who writes what](ENTITIES.md#who-writes-what).
 3. **Never call another member's service methods that change data.** Read their data through their **repositories**, which are always on. Their services may be switched off.
 4. **Check `isEnabled()` before linking to another member's screen**:
-   ```tsx
+   ```jsx
    {isEnabled('alerts') && <Link to={`/console/alerts/new?report=${id}`}>Create alert</Link>}
    ```
 5. **Feature switches on both halves.**
    - Backend: put your annotation (`@ReportingFeature`, `@ReviewFeature`, `@AlertsFeature`, `@AccountFeature`) on every controller, service and seeder. Never on entities or repositories.
-   - Frontend: every route, tab, nav item and banner is registered in your `src/features/<id>/index.ts`. Never edit `App.tsx` to add a screen.
+   - Frontend: every route, tab, nav item and banner is registered in your `src/features/<id>/index.js`. Never edit `App.jsx` to add a screen.
 6. Your feature must run with only your feature on. CI checks this on every PR.
 
 ## Branches and pull requests
 
-The repo is private on GitHub's free plan, so GitHub **can't enforce** any of these rules (no branch protection, no automatic code-owner reviews). They hold because we all follow them.
+`main` is protected: GitHub rejects direct pushes and force-pushes to it, and a PR can't be merged until CI is green and a code owner has approved.
 
-- **Never push to `main`.** Everything reaches `main` through a pull request.
+- **Everything reaches `main` through a pull request.**
 - Branches: `feature/reporting` (Hanz), `feature/review` (Kharl), `feature/alerts` and `feature/account` (Gavin). Create yours from the current `main`.
 - Small PRs into `main`, often. Entities first (see [ENTITIES.md](ENTITIES.md#entities-first-rule)).
 - **Update your branch with `git merge main`, not rebase.** Merging never needs a force-push. Never use `git push --force`.
@@ -48,22 +48,20 @@ The repo is private on GitHub's free plan, so GitHub **can't enforce** any of th
 
 ### Reviewing and merging
 
-| PR type | Request as reviewers | Merge when |
+| PR type | Reviewers | Merge when |
 |---|---|---|
-| Feature (only your folders) | At least one other member | 1 approval + CI green |
-| Core (anything outside your folders) | Both other members | 2 approvals + CI green |
+| Feature (only your folders) | The other two members | 1 approval + CI green |
+| Core (anything outside your folders) | The other two members | 2 approvals + CI green |
 
-1. Open the PR, then use **Reviewers** (right sidebar) to request the people above.
+1. Open the PR. GitHub adds the reviewers from CODEOWNERS; check they appear under **Reviewers** (right sidebar).
 2. Reviewers check the [PR checklist](#pr-checklist) and either **Approve** or **Request changes**.
-3. Once the approvals are in and the checks show a green ✓, **the author** clicks **Merge pull request** (merge commit). The button isn't greyed out when CI fails or approvals are missing, so check before you click.
+3. Once the approvals are in and the checks show a green ✓, **the author** clicks **Merge pull request** (merge commit). GitHub enables the button after one approval, so **for a core PR, wait for the second one** before you click.
 4. Keep your branch. Don't click "Delete branch" after merging; you'll keep working on it.
-
-Pushed to `main` by mistake? Tell Kharl. We undo it with `git revert` in a PR, never by force-pushing.
 
 ### PR checklist
 
 - [ ] I touched only my folders, **or** this is a core PR with both other members as reviewers.
-- [ ] I requested the right reviewers and have the approvals (feature: 1, core: 2).
+- [ ] I have the approvals (feature: 1, core: 2).
 - [ ] CI is green.
 - [ ] It runs with only my feature on (`verisafe.features.*` / `VITE_FEATURES`).
 - [ ] Service methods are commented with their diagram step.
@@ -126,9 +124,10 @@ public class ReviewController {
 
 ## Frontend conventions
 
-- Screens and hooks live in `src/features/<id>/`. Register them in that folder's `index.ts`:
-  ```ts
-  const review: FeatureModule = {
+- The frontend is plain JavaScript (no TypeScript): `.jsx` for files with JSX, `.js` for the rest.
+- Screens and hooks live in `src/features/<id>/`. Register them in that folder's `index.js`:
+  ```jsx
+  const review = {
     id: 'review', name: 'Report Reviewing & Verification', owner: 'Cedeño',
     routes: [
       { path: '/console/queue', element: <Queue />, surface: 'console', label: 'Review queue' },
@@ -138,17 +137,17 @@ public class ReviewController {
     consoleNav: [{ to: '/console/queue', label: 'Review Queue', icon: ListChecks, order: 10 }],
   }
   ```
-  (Rename `index.ts` to `index.tsx` once it contains JSX.) `surface` is `app` (inside the phone frame), `console`, or `public` (no frame, e.g. login). Routes with a `label` show up on the index page.
+  (Rename `index.js` to `index.jsx` once it contains JSX.) `surface` is `app` (inside the phone frame), `console`, or `public` (no frame, e.g. login). Routes with a `label` show up on the index page.
 - **Data goes through `apiFetch` and TanStack Query** (`useQuery` to read, `useMutation` to write). No `useEffect` + `fetch`, no localStorage for data, no new state libraries.
-  ```ts
+  ```js
   export const useQueue = () =>
-    useQuery({ queryKey: ['review', 'queue'], queryFn: () => apiFetch<QueueItemDto[]>('/api/review/queue') })
+    useQuery({ queryKey: ['review', 'queue'], queryFn: () => apiFetch('/api/review/queue') })
 
-  export function useConfirm(reportId: number) {
+  export function useConfirm(reportId) {
     const queryClient = useQueryClient()
     return useMutation({
-      mutationFn: (body: ConfirmRequest) =>
-        apiFetch<ReviewDto>(`/api/review/reports/${reportId}/confirm`, { method: 'POST', json: body }),
+      mutationFn: (body) =>
+        apiFetch(`/api/review/reports/${reportId}/confirm`, { method: 'POST', json: body }),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['review'] }),
     })
   }
@@ -156,8 +155,8 @@ public class ReviewController {
   `apiFetch` sends the right `X-User-Id` for the phone or the console. On failure it throws `ApiRequestError` with the backend's `message` and `fieldErrors`.
 - Signed-in user: `useMe()` (the full user) or `useSession()` (just the id). Don't read localStorage yourself.
 - Styling: **Tailwind utility classes** and the shadcn components in `src/components/ui/`. No separate CSS files.
-- Shared pieces in `src/core/components/`: `PhoneFrame`/`PhoneHeader`, `ConsoleLayout`, `MapView`, `StatusBadge`, `SeverityBadge`. Format helpers in `src/lib/format.ts`. Settings in `src/core/config.ts`.
-- Backend enums arrive as their Java names (`PENDING_REVIEW`). Shared ones are typed in `src/core/types.ts`; types only your feature uses stay in your folder.
+- Shared pieces in `src/core/components/`: `PhoneFrame`/`PhoneHeader`, `ConsoleLayout`, `MapView`, `StatusBadge`, `SeverityBadge`. Format helpers in `src/lib/format.js`. Settings in `src/core/config.js`.
+- Backend enums arrive as their Java names (`PENDING_REVIEW`); the values are listed in [ENTITIES.md](ENTITIES.md).
 
 ### Routes per member
 
@@ -172,10 +171,16 @@ Suggested tab/nav `order` values: Report 10, My Reports 20, Map 30, Inbox 40; Re
 
 ## Repository settings (Kharl, once)
 
-The repo stays private on the free plan. Branch protection, rulesets and code-owner reviews need GitHub Pro on a private repo, so `Settings → Branches` stays empty and the rules above are a team agreement.
+The repo is public, which on the free plan gives us branch protection, code-owner reviews and unlimited CI minutes.
 
-1. **Settings → Collaborators:** Sir Lance (Professor), Hanz and Gavin are listed as **Collaborator**
-2. **Settings → General → Pull Requests:**
+1. **Settings → General → Danger Zone → Change repository visibility → Public.**
+2. **Settings → Collaborators:** Sir Lance (Professor), Hanz and Gavin are listed as **Collaborator**. Code owners need this access, or GitHub ignores them.
+3. **Settings → General → Pull Requests:**
    - Keep **Allow merge commits** ticked; untick **Allow squash merging** and **Allow rebase merging**. Those rewrite your commits into new ones, so the next `git merge main` into your long-lived feature branch runs into conflicts.
    - Leave **Automatically delete head branches** unticked, or GitHub deletes your feature branch after every merged PR.
-3. **CI minutes:** private repos on the free plan get 2,000 GitHub Actions minutes a month, and every push to a PR or `main` runs 10 CI jobs. Push when a piece of work is ready rather than after every commit. Usage: [github.com/settings/billing](https://github.com/settings/billing) on Kharl's account.
+4. **Settings → Branches → Add classic branch protection rule**, branch name pattern `main`:
+   - Tick **Require a pull request before merging**, then **Require approvals** (1) and **Require review from Code Owners**.
+   - Tick **Require status checks to pass before merging** and add all 10 CI jobs: `Backend (all)`, `Backend (reporting)`, `Backend (review)`, `Backend (alerts)`, `Backend (account)` and the same five for `Frontend`. A job only shows up in the search after CI has run it once.
+   - Tick **Do not allow bypassing the above settings**, so the rules apply to Kharl too.
+   - Leave **Require linear history** unticked; it blocks merge commits. Leave **Allow force pushes** and **Allow deletions** unticked.
+5. Open `.github/CODEOWNERS` on GitHub. An error banner there means a username is wrong or lacks access.

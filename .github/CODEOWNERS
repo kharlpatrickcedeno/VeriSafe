@@ -1,7 +1,6 @@
-# Who owns which folder (later lines win; anything unmatched is core).
-# GitHub doesn't act on this file in a private repo without Pro; request reviewers by hand (docs/CONTRIBUTING.md).
+# Who approves PRs per folder (later lines win; anything unmatched is core). Owners are the other two members, since nobody can approve their own PR.
 *                    @kharlpatrickcedeno @hanzivanhermosada @gavinrianluyao
-**/reporting/        @hanzivanhermosada
-**/review/           @kharlpatrickcedeno
-**/alerts/           @gavinrianluyao
-**/account/          @gavinrianluyao
+**/reporting/        @kharlpatrickcedeno @gavinrianluyao
+**/review/           @hanzivanhermosada @gavinrianluyao
+**/alerts/           @kharlpatrickcedeno @hanzivanhermosada
+**/account/          @kharlpatrickcedeno @hanzivanhermosada

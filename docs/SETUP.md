@@ -32,7 +32,7 @@ Install these, then **close and reopen your terminal** so it sees them.
 
 ## 2. First time
 
-1. **Accept the invite.** Open the email from GitHub, or [github.com/notifications](https://github.com/notifications), and accept the invitation to `kharlpatrickcedeno/VeriSafe`. It's private, so you can't clone it before accepting.
+1. **Accept the invite.** Open the email from GitHub, or [github.com/notifications](https://github.com/notifications), and accept the invitation to `kharlpatrickcedeno/VeriSafe`. Anyone can clone it, but you can only push after accepting.
 2. **Clone the repo** (pick one):
    - **Terminal:** go to where you keep projects, then:
      ```powershell
@@ -114,7 +114,7 @@ While working, as often as you like:
 9. `git push` — upload your commits. The very first push of a branch is `git push -u origin feature/<yours>`.
 10. On GitHub, open a pull request from your branch into `main`, or just push again to update the one already open.
 
-**Never commit to `main` directly.** If you did, see [Troubleshooting](#8-troubleshooting).
+**Never commit to `main` directly.** GitHub rejects the push; to move the commit to your branch, see [Troubleshooting](#8-troubleshooting).
 
 ## 6. After you pull: what to re-run
 
@@ -182,10 +182,10 @@ Search this page (Ctrl+F) for a few words of your error.
 | `CONFLICT (content): Merge conflict in <file>` and `Automatic merge failed; fix conflicts and then commit the result.` | You and someone else changed the same lines | Open the file. **VS Code:** use *Accept Current / Incoming / Both* above each conflict, or the *Resolve in Merge Editor* button. **IntelliJ:** Git → Resolve Conflicts → Merge. Then `git add <file>` and `git commit`. **If the file is in someone else's folder or in core, ask its owner before choosing** |
 | `! [rejected] … (fetch first)` or `(non-fast-forward)` and `error: failed to push some refs` | GitHub has commits you don't have yet | `git pull`, fix any conflict, then `git push` again. Never use `--force` |
 | `You are in 'detached HEAD' state.` | You switched to a commit or tag instead of a branch | `git switch feature/<yours>`. Made commits while detached? First `git switch -c rescue-work`, then ask for help |
-| Committed to `main` by mistake (not pushed yet) | — | See below |
-| Committed `local.properties` | Your password is now in git history | See below |
+| `remote: error: GH006: Protected branch update failed for refs/heads/main.` | You committed on `main`; only pull requests can change it | See below |
+| Committed `local.properties` | Your password is now in git history, which anyone can read on a public repo | See below |
 
-**Committed to `main` by mistake** (before pushing):
+**Committed to `main` by mistake** (or GitHub rejected your push with `GH006`):
 ```powershell
 git status                      # 1. must say "nothing to commit, working tree clean"
 git branch rescue               # 2. bookmark your commit(s)
@@ -195,7 +195,6 @@ git switch feature/<yours>      # 4. go to your branch
 git merge rescue                # 5. your commit(s) are now on your branch
 git branch -d rescue            # 6. remove the bookmark
 ```
-Already pushed to `main`? Stop and tell Kharl.
 
 **Committed `local.properties`:**
 ```powershell
