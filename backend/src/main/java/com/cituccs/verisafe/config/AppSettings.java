@@ -9,7 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
-/** The verisafe.* properties. Keep frontend/src/core/config.ts in sync. */
+/** The verisafe.* properties. Keep frontend/src/core/config.js in sync. */
 @Validated
 @ConfigurationProperties(prefix = "verisafe")
 public record AppSettings(

@@ -35,5 +35,5 @@ These fill gaps in the spec. None of them change the diagrams, but each one is a
 - **Delivered counts.** "Delivered" in Sent alerts includes recipients who have since read the alert.
 - **Assignment location.** Shown as coordinates.
 - **Console on narrow screens.** Below 768 px the sidebar becomes a top bar. The spec only defines the desktop layout.
-- **Campus center.** `CAMPUS_CENTER` is `[10.29578, 123.88046]`, the center of the CIT-U campus outline in OpenStreetMap. It replaces the spec's approximate `[10.2945, 123.8811]`, which sits at the campus edge on N. Bacalso Ave. The real build uses the same point in `application.properties` (`verisafe.campus.*`) and `frontend/src/core/config.ts`.
+- **Campus center.** `CAMPUS_CENTER` is `[10.29578, 123.88046]`, the center of the CIT-U campus outline in OpenStreetMap. It replaces the spec's approximate `[10.2945, 123.8811]`, which sits at the campus edge on N. Bacalso Ave. The real build uses the same point in `application.properties` (`verisafe.campus.*`) and `frontend/src/core/config.js`.
 - **Cross-tab sync.** *(Prototype only.)* Phone and console tabs shared state through localStorage. In the real build they share state through the backend.
