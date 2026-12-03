@@ -28,6 +28,7 @@ Every place VeriSafe differs from the ERD, activity diagrams, or sequence diagra
 These fill gaps in the spec. None of them change the diagrams, but each one is a choice the group should be ready to explain.
 
 - **Pending Review step on the reporter's timeline.** No status history is stored, so the prototype's `pendingReviewSince` (in `logic.ts`, tag `prototype-v1`) works it out from Corroboration rows. A report was promoted if it, or a newer report that matched it, had at least `MIN_MATCHING_REPORTS` matches.
+- **Corroboration rule in core.** The matching rule (FR Obj 3-M1-T2) is a core service, so Reporting can promote reports even when Review is switched off. Reporting writes the rows; Review only reads them.
 - **Dismissal note.** The note is stored with the reason in `ReportReview.reason`, e.g. `Other: Reporter confirmed it was a maintenance worker.`
 - **Alert center.** An alert's radius is centered on its report's location.
 - **Alert form defaults.** The title is `<Category> reported on campus`. Severity is suggested from the review priority (Critical → Critical, High/Medium → Warning, Low → Advisory). The radius starts at 200 m.

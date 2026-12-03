@@ -110,7 +110,7 @@ Read by: all. Written by: Hermosada; Cedeño updates `status` only (see above).
 Repository `repository.reporting.ReportMediaRepository`: `List<ReportMedia> findByReport(IncidentReport report)`.
 Read by: Hermosada, Cedeño (review detail). Written by: Hermosada.
 
-## [Hermosada/Cedeño] `corroboration`
+## [Cedeño] `corroboration`
 
 `entity.reporting.Corroboration`. **Unique** on (`primary_report_id`, `matching_report_id`):
 `@Table(name = "corroboration", uniqueConstraints = @UniqueConstraint(columnNames = {"primary_report_id", "matching_report_id"}))`
@@ -126,6 +126,20 @@ Read by: Hermosada, Cedeño (review detail). Written by: Hermosada.
 Repository `repository.reporting.CorroborationRepository`:
 `List<Corroboration> findByPrimaryReportOrMatchingReport(IncidentReport primary, IncidentReport matching)` (pass the same report twice to get both directions).
 Read by: Hermosada, Cedeño (both directions). Written by: Hermosada.
+
+**Matching rule.** The rule lives in core `service.common.CorroborationMatcher` (Cedeño, FR Obj 3-M1-T2) and is always on, so it works even when Review is switched off. It only calculates; it never saves. Hermosada's submit service maps reports to `Candidate`, calls `findMatches`, saves one row per `Match`, and promotes when `promote` is true:
+```java
+var result = corroborationMatcher.findMatches(toCandidate(saved),
+        reportRepository.findAll().stream().map(this::toCandidate).toList());
+for (var match : result.matches()) { /* save Corroboration(saved, matchedReport, match.distanceMeters(), now) */ }
+if (result.promote()) { /* saved + matched UNVERIFIED reports → PENDING_REVIEW */ }
+
+private CorroborationMatcher.Candidate toCandidate(IncidentReport r) {
+    return new CorroborationMatcher.Candidate(r.getReportId(), r.getLatitude(), r.getLongitude(),
+            r.getCreatedAt(), r.getStatus() == ReportStatus.DISMISSED);
+}
+```
+Call it after saving the new report, so `createdAt` is set; the matcher skips the new report in the list by `reportId`. `windowStart(createdAt)` is the earliest `createdAt` that can still match, if you want to narrow the query first.
 
 ## [Cedeño] `report_review`
 
