@@ -84,7 +84,7 @@ Read by: all. Written by: Hermosada (seed only).
 | longitude | `double` | `longitude` | not null |
 | anonymousFlag | `boolean` | `anonymous_flag` | not null. Console views show "Anonymous reporter" |
 | status | `ReportStatus` | `status` | not null, length 20 |
-| occurredAt | `LocalDateTime` | `occurred_at` | not null. When it happened (see DEVIATIONS.md) |
+| occurredAt | `LocalDateTime` | `occurred_at` | not null. When it happened |
 | createdAt | `LocalDateTime` | `created_at` | not null, not updatable. Set in `@PrePersist` only if null |
 | updatedAt | `LocalDateTime` | `updated_at` | not null. Set in `@PrePersist` and `@PreUpdate` |
 
@@ -127,7 +127,7 @@ Repository `repository.reporting.CorroborationRepository`:
 `List<Corroboration> findByPrimaryReportOrMatchingReport(IncidentReport primary, IncidentReport matching)` (pass the same report twice to get both directions).
 Read by: Hermosada, Cedeño (both directions). Written by: Hermosada.
 
-**Matching rule.** The rule lives in core `service.common.CorroborationMatcher` (Cedeño, FR Obj 3-M1-T2) and is always on, so it works even when Review is switched off. It only calculates; it never saves. Hermosada's submit service maps reports to `Candidate`, calls `findMatches`, saves one row per `Match`, and promotes when `promote` is true:
+**Matching rule.** The rule lives in core `service.common.CorroborationMatcher` (Cedeño) and is always on, so it works even when Review is switched off. It only calculates; it never saves. Hermosada's submit service maps reports to `Candidate`, calls `findMatches`, saves one row per `Match`, and promotes when `promote` is true:
 ```java
 var result = corroborationMatcher.findMatches(toCandidate(saved),
         reportRepository.findAll().stream().map(this::toCandidate).toList());
@@ -180,7 +180,7 @@ Read by: Cedeño. Written by: Cedeño.
 | Field | Java type | Column | Notes |
 |---|---|---|---|
 | alertId | `Long` | `alert_id` | PK |
-| report | `IncidentReport` | `report_id` | `@ManyToOne`, not null. Always a confirmed report (DEVIATIONS.md) |
+| report | `IncidentReport` | `report_id` | `@ManyToOne`, not null. Always a confirmed report |
 | createdBy | `User` | `created_by` | `@ManyToOne`, not null. A `SECURITY` user |
 | title | `String` | `title` | not null, length 150 |
 | message | `String` | `message` | not null, length 1000 |

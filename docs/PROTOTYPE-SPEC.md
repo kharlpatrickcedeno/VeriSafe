@@ -35,10 +35,10 @@ Out of scope, do not build: login/registration, admin module (user management, s
 - Empty states: one line of text, at most one action.
 - IDs display as CSR-0001 (reports) and ALR-001 (alerts).
 
-## Data model — mirror the group ERD; keep ERD field names (snake_case) so code maps 1:1
+## Data model — keep these field names (snake_case) so code maps 1:1
 - User: user_id, name, email, role ('campus_user' | 'security'), latitude, longitude (last known), device_token (nullable), created_at. Omit password_hash (no auth).
 - IncidentCategory: category_id, name, severity_weight (1–5)
-- IncidentReport: report_id, user_id, category_id, description, latitude, longitude, anonymous_flag, status ('Unverified' | 'Pending Review' | 'Confirmed' | 'Dismissed'), occurred_at (*), created_at, updated_at
+- IncidentReport: report_id, user_id, category_id, description, latitude, longitude, anonymous_flag, status ('Unverified' | 'Pending Review' | 'Confirmed' | 'Dismissed'), occurred_at, created_at, updated_at
 - ReportMedia: media_id, report_id, file_path (data URL in the prototype), media_type, uploaded_at
 - Corroboration: corroboration_id, primary_report_id, matching_report_id, distance_meters, detected_at
 - ReportReview: review_id, report_id, reviewer_id, decision ('Confirmed' | 'Dismissed'), reason (nullable), priority_level ('Low' | 'Medium' | 'High' | 'Critical', null when dismissed), reviewed_at
@@ -47,13 +47,10 @@ Out of scope, do not build: login/registration, admin module (user management, s
 - AlertRecipient: recipient_id, alert_id, user_id, delivery_status ('Delivered' | 'Failed' | 'Read'), delivered_at
 - Notification: notification_id, user_id, report_id, type ('report_confirmed' | 'report_dismissed'), message, is_read, created_at
 
-(*) occurred_at is not in the ERD yet. Log it in DEVIATIONS.md.
-
 ## Config — src/lib/config.ts (stand-ins for admin-configurable settings)
 CORROBORATION_RADIUS_M = 100, CORROBORATION_WINDOW_MIN = 30, MIN_MATCHING_REPORTS = 2, CAMPUS_CENTER ≈ [10.2945, 123.8811] (CIT-U, N. Bacalso Ave — confirm on the map and correct), ON_CAMPUS_RADIUS_M = 800, ALERT_ACTIVE_HOURS = 24.
 
 ## Business logic — pure functions in src/lib/logic.ts, called by store actions
-Comment each with the diagram step it implements; the group has to explain these in defense.
 1. submitReport: validate (category, description ≥ 10 chars, location) → create with status Unverified → find non-dismissed reports within radius and created within window, excluding self → one Corroboration row per match → if matches ≥ MIN_MATCHING_REPORTS, set the new report AND any matched Unverified reports to Pending Review → return { report_id, status }.
 2. getCorroborations(report_id): look up both directions (primary or matching).
 3. confirmReport(report_id, priority, officer_ids): status Confirmed, ReportReview row, one FieldAssignment per officer, Notification to the reporter.
@@ -130,5 +127,13 @@ Receiving — phone frame
 - Build in order: (1) scaffold, store, seed, index page, shared components; (2) Feature 1; (3) Feature 2; (4) Feature 3; (5) polish pass: spacing, empty states, keyboard focus, check at 390px and 1440px.
 - After each phase, run typecheck and build, fix all errors, give me a 3-line summary, then continue.
 - Don't add screens, fields, settings, or features not in this spec. If something is ambiguous, pick the simplest option and log it.
-- Maintain DEVIATIONS.md listing every difference from the group's ERD/UML diagrams. Start with: occurred_at added to IncidentReport; matched Unverified reports also promoted to Pending Review; initial status is Unverified (Activity 1 says Pending Review); status name "Confirmed" (Activity 2 says "Verified"); confirming notifies the reporter, not nearby users (Sequence 2 says nearby users); field officer assignment included (missing from Sequence 2); alert scope is a radius (Activity 3 says campus zone); alerts always originate from a confirmed report (Activity 3 allows standalone).
 - Write DEMO.md: a 2-minute click path through all three features in order, starting with Reset demo data.
+
+## Prototype decisions
+These fill gaps in the spec above.
+- **Pending Review step on the reporter's timeline.** No status history is stored, so the prototype's `pendingReviewSince` (in `logic.ts`, tag `prototype-v1`) works it out from Corroboration rows. A report was promoted if it, or a newer report that matched it, had at least `MIN_MATCHING_REPORTS` matches.
+- **Alert form defaults.** The title is `<Category> reported on campus`. Severity is suggested from the review priority (Critical → Critical, High/Medium → Warning, Low → Advisory). The radius starts at 200 m.
+- **Critical alert on the phone.** The dialog has one button, Acknowledge. It marks the alert Read and opens it.
+- **Delivered counts.** "Delivered" in Sent alerts includes recipients who have since read the alert.
+- **Assignment location.** Shown as coordinates.
+- **Console on narrow screens.** Below 768 px the sidebar becomes a top bar. The spec only defines the desktop layout.

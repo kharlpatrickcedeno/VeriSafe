@@ -25,5 +25,4 @@ Full steps and fixes for common errors: **[docs/SETUP.md](docs/SETUP.md)**.
 - [SETUP.md](docs/SETUP.md): install, run, daily git routine, troubleshooting
 - [CONTRIBUTING.md](docs/CONTRIBUTING.md): ownership rules, branches, PRs, coding conventions
 - [ENTITIES.md](docs/ENTITIES.md): every table, its owner and exact fields, seed data duties
-- [DEVIATIONS.md](docs/DEVIATIONS.md): where we differ from the ERD and UML diagrams
 - [PROTOTYPE-SPEC.md](docs/PROTOTYPE-SPEC.md): screen behavior reference from the prototype

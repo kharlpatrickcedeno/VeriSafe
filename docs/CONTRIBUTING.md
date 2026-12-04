@@ -64,8 +64,6 @@ Core changes go in their own PR that **all three review**. `.github/CODEOWNERS` 
 - [ ] I have the approvals (feature: 1, core: 2).
 - [ ] CI is green.
 - [ ] It runs with only my feature on (`verisafe.features.*` / `VITE_FEATURES`).
-- [ ] Service methods are commented with their diagram step.
-- [ ] `docs/DEVIATIONS.md` is updated if I differ from the diagrams.
 
 ## Backend conventions
 
@@ -88,9 +86,9 @@ Flow: **Controller → Service → Repository → Database.** Business logic liv
 
 **Services**
 - `@Service` + your feature annotation. Use `@Transactional` on methods that write.
-- Comment each public method with the sequence/activity diagram step it implements; we explain these in our defense.
+- Give each public service method a one-line Javadoc that says what it does.
   ```java
-  /** Activity 2, "Confirm report": set status CONFIRMED, save review, assign officers, notify reporter. */
+  /** Sets the report to CONFIRMED, saves the review, assigns officers and notifies the reporter. */
   ```
 - Throw `NotFoundException` (404) or `BadRequestException` (400). `GlobalExceptionHandler` turns every error into the same `ApiError` JSON; never build error responses yourself.
 - Settings (corroboration radius, campus center, ...) come from `AppSettings`; never hardcode them.
