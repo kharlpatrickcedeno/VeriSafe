@@ -8,7 +8,7 @@ How we split the work so each feature builds, runs and demos on its own. Setup a
 |---|---|---|---|
 | Hanz Ivan Hermosada | `feature/reporting` | `*/reporting/` | `src/features/reporting/` |
 | Kharl Patrick Cedeño | `feature/review` | `*/review/` | `src/features/review/` |
-| Gavin Rian Luyao | `feature/alerts`, `feature/account` | `*/alerts/`, `*/account/` | `src/features/alerts/`, `src/features/account/` |
+| Gavin Rian Luyao | `feature/alerts`, `feature/user-auth` | `*/alerts/`, `*/account/` | `src/features/alerts/`, `src/features/account/` |
 
 `*` = each layer: `entity`, `repository`, `service`, `controller`, `dto`, `seed` under `backend/src/main/java/com/cituccs/verisafe/`. Tests go in the same packages under `src/test/java/`.
 
@@ -38,7 +38,7 @@ Core changes go in their own PR that **all three review**. `.github/CODEOWNERS` 
 `main` is protected: GitHub rejects direct pushes and force-pushes to it, and a PR can't be merged until CI is green and a code owner has approved.
 
 - **Everything reaches `main` through a pull request.**
-- Branches: `feature/reporting` (Hanz), `feature/review` (Kharl), `feature/alerts` and `feature/account` (Gavin). Create yours from the current `main`.
+- Branches: `feature/reporting` (Hanz), `feature/review` (Kharl), `feature/alerts` and `feature/user-auth` (Gavin). The account feature uses the `feature/user-auth` branch. Create yours from the current `main`.
 - Small PRs into `main`, often. Entities first (see [ENTITIES.md](ENTITIES.md#entities-first-rule)).
 - **Update your branch with `git merge main`, not rebase.** Merging never needs a force-push. Never use `git push --force`.
 - Commit messages: `type(scope): what changed`.

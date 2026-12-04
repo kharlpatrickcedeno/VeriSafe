@@ -42,7 +42,7 @@ Install these, then **close and reopen your terminal** so it sees them.
    - **IntelliJ:** File → New → Project from Version Control → paste the URL → Clone. Then File → Open → choose the `VeriSafe\backend` folder.
    - **VS Code:** Ctrl+Shift+P → **Git: Clone** → paste the URL → pick a folder → Open.
 3. **Sign in when asked.** On Windows, Git Credential Manager opens a browser window. Sign in with **the GitHub account that was invited**. On macOS, if git asks for a password, a normal password won't work: install the [GitHub CLI](https://cli.github.com) and run `gh auth login` once.
-4. **Create your branch** from the new `main` (replace `review` with yours: `reporting`, `alerts`, `account`):
+4. **Create your branch** from the new `main` (replace `review` with yours: `reporting`, `alerts`, `user-auth` for the account feature):
    ```powershell
    git switch -c feature/review     # create the branch and move onto it
    git push -u origin feature/review  # first push: links it to GitHub
