@@ -14,7 +14,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.mock.web.MockHttpSession;
 
+import com.cituccs.verisafe.config.CurrentUserArgumentResolver;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.seed.common.UserSeeder;
@@ -48,10 +50,10 @@ class UserApiTests {
     }
 
     @Test
-    void meReturnsTheUserNamedInTheHeader() throws Exception {
+    void meReturnsTheUserInTheAuthenticatedSession() throws Exception {
         User ramon = userRepository.findByEmail(UserSeeder.OFFICER_1_EMAIL).orElseThrow();
 
-        mockMvc.perform(get("/api/users/me").header("X-User-Id", ramon.getUserId()))
+        mockMvc.perform(get("/api/users/me").session(sessionFor(ramon.getUserId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(ramon.getUserId()))
                 .andExpect(jsonPath("$.name").value("Officer Ramon Villanueva"))
@@ -62,27 +64,28 @@ class UserApiTests {
     }
 
     @Test
-    void missingHeaderGives401InApiErrorShape() throws Exception {
+    void missingSessionGives401InApiErrorShape() throws Exception {
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.message").value(containsString("X-User-Id")))
+                .andExpect(jsonPath("$.message").value("Not signed in."))
                 .andExpect(jsonPath("$.fieldErrors").isMap())
                 .andExpect(jsonPath("$.timestamp").isString());
     }
 
     @Test
-    void unknownUserGives401() throws Exception {
-        mockMvc.perform(get("/api/users/me").header("X-User-Id", "999999"))
+    void unknownSessionUserGives401() throws Exception {
+        mockMvc.perform(get("/api/users/me").session(sessionFor(999999L)))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value(containsString("No user with id 999999")));
+                .andExpect(jsonPath("$.message").value("The account session is invalid."));
     }
 
     @Test
-    void nonNumericHeaderGives401() throws Exception {
-        mockMvc.perform(get("/api/users/me").header("X-User-Id", "abc"))
+    void userIdHeaderCannotImpersonateWhenAccountAuthIsEnabled() throws Exception {
+        User ramon = userRepository.findByEmail(UserSeeder.OFFICER_1_EMAIL).orElseThrow();
+        mockMvc.perform(get("/api/users/me").header("X-User-Id", ramon.getUserId()))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value(containsString("must be a number")));
+                .andExpect(jsonPath("$.message").value("Not signed in."));
     }
 
     @Test
@@ -118,5 +121,11 @@ class UserApiTests {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.fieldErrors").isMap());
+    }
+
+    private static MockHttpSession sessionFor(Long userId) {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(CurrentUserArgumentResolver.SESSION_USER_ID_ATTRIBUTE, userId);
+        return session;
     }
 }
