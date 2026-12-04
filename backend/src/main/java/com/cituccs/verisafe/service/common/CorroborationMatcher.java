@@ -1,4 +1,4 @@
-// Owner: Common (written by Cedeño, FR Objective 3-M1-T2)
+// Owner: Common
 package com.cituccs.verisafe.service.common;
 
 import java.time.Duration;
@@ -37,11 +37,10 @@ public class CorroborationMatcher {
     }
 
     /**
-     * Activity 1, "Check for corroborating reports" / FR Obj 3-M1-T2: the non-dismissed reports
-     * within radiusM meters and windowMin minutes of the new report, excluding the new report itself.
-     * The caller saves one Corroboration row per match (primaryReport = the new report,
-     * matchingReport = the match) and, if promote, sets the new report and every matched
-     * UNVERIFIED report to PENDING_REVIEW.
+     * Finds the non-dismissed reports within radiusM meters and windowMin minutes of the new report,
+     * excluding the new report itself. The caller saves one Corroboration row per match
+     * (primaryReport = the new report, matchingReport = the match) and, if promote is true, sets
+     * the new report and every matched UNVERIFIED report to PENDING_REVIEW.
      */
     public Result findMatches(Candidate newReport, Collection<Candidate> others) {
         if (newReport == null) {
@@ -74,8 +73,8 @@ public class CorroborationMatcher {
     }
 
     /**
-     * Activity 1, "Check for corroborating reports": the earliest createdAt that can still match
-     * a report created at createdAt. Lets callers narrow their database query first.
+     * The earliest createdAt that can still match a report created at createdAt (createdAt minus
+     * the time window). Lets callers fetch only recent reports before calling findMatches.
      */
     public LocalDateTime windowStart(LocalDateTime createdAt) {
         return createdAt.minusMinutes(settings.windowMin());
