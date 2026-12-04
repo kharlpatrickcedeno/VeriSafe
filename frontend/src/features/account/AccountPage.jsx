@@ -1,16 +1,20 @@
 // Owner: Luyao
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMe } from '@/core/api/users'
 import { PhoneHeader } from '@/core/components/PhoneFrame'
 import { useSession } from '@/core/session/useSession'
-import { useUpdateProfile } from './api'
+import { useLogout, useUpdateProfile } from './api'
 import { FormField, FormStatus } from './components'
 
 export function AccountPage() {
+  const navigate = useNavigate()
   const { userId } = useSession()
+  const appSession = useSession('app')
+  const consoleSession = useSession('console')
   const user = useMe()
+  const logout = useLogout()
   const updateProfile = useUpdateProfile()
 
   if (userId == null) {
@@ -79,6 +83,21 @@ export function AccountPage() {
             {updateProfile.isPending ? 'Saving…' : 'Save changes'}
           </Button>
         </form>
+        <FormStatus>{logout.error?.message}</FormStatus>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate(undefined, {
+            onSuccess: () => {
+              appSession.setUserId(null)
+              consoleSession.setUserId(null)
+              navigate('/login')
+            },
+          })}
+        >
+          {logout.isPending ? 'Signing out…' : 'Sign out'}
+        </Button>
         <p className="text-sm text-muted-foreground">Signed in as {user.data.role}.</p>
       </div>
     </>

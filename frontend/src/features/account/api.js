@@ -25,10 +25,31 @@ export function useRegister() {
   })
 }
 
+export function useLogout() {
+  return useMutation({
+    mutationFn: () =>
+      apiFetch('/api/account/logout', {
+        method: 'POST',
+        surface: 'app',
+      }),
+  })
+}
+
 export function useRequestPasswordReset() {
   return useMutation({
     mutationFn: (details) =>
       apiFetch('/api/account/forgot-password', {
+        method: 'POST',
+        json: details,
+        surface: 'public',
+      }),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (details) =>
+      apiFetch('/api/account/reset-password', {
         method: 'POST',
         json: details,
         surface: 'public',

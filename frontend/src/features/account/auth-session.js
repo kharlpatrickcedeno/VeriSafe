@@ -7,10 +7,12 @@ export function acceptAuthenticatedUser(user, sessions, defaultRole) {
 
   const role = user.role ?? defaultRole
   if (role === 'CAMPUS_USER') {
+    sessions.console.setUserId(null)
     sessions.app.setUserId(userId)
     return '/app'
   }
   if (role === 'SECURITY') {
+    sessions.app.setUserId(null)
     sessions.console.setUserId(userId)
     return '/console'
   }
