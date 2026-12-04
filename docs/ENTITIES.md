@@ -12,6 +12,7 @@ Package prefix: `com.cituccs.verisafe`. "Not null" means `@Column(nullable = fal
 
 ```
 users [Common] ──> everything below (reporter, reviewer, officer, alert creator, recipients)
+users [Common] ──> password_reset_token [Luyao]
 
 incident_category ─> incident_report ─┬─> report_media                       [Hermosada]
       [Hermosada]      [Hermosada]    ├─> corroboration (two links)          [Hermosada/Cedeño]
@@ -53,9 +54,10 @@ Read anything; write only your own tables. The only exceptions:
 | longitude | `Double` | `longitude` | nullable |
 | deviceToken | `String` | `device_token` | nullable: null means alerts to this user fail |
 | createdAt | `LocalDateTime` | `created_at` | not null, not updatable |
+| passwordHash | `String` | `password_hash` | nullable for existing seeded demo users without credentials; account feature stores an encoded hash, never a raw password. Owned by Luyao. |
 
 Repository `repository.common.UserRepository`: `findByEmail`, `findByRole`, `findByRole(Role, Sort)`.
-Read by: everyone. Written by: `UserSeeder`; later Gavin's account feature (registration, edit account).
+Read by: everyone. Written by: `UserSeeder`; Luyao's account feature owns `passwordHash` and may update account profile fields.
 
 ## [Hermosada] `incident_category`
 
@@ -225,7 +227,33 @@ Read by: Luyao, Hermosada. Written by: Cedeño creates; Luyao marks read.
 
 ## [Luyao] account tables and fields
 
-Defined by Gavin in his account PR, for example `User.passwordHash` and a `password_reset_token` table. Add them to this file in the same PR. **Changes to `User` need all three to approve.**
+The account feature owns `User.passwordHash` and `password_reset_token`. **Changes to `User` need all three to approve.**
+
+### `User.passwordHash`
+
+`entity.common.User`, account field owned by Luyao.
+
+| Field | Java type | Column | Notes |
+|---|---|---|---|
+| passwordHash | `String` | `password_hash` | nullable for existing seeded demo users without credentials; length 255. Store only an encoded password hash, never a raw password. |
+
+### `password_reset_token`
+
+`entity.account.PasswordResetToken`. Stores only the SHA-256 hex digest of a reset token, never the usable token.
+
+| Field | Java type | Column | Notes |
+|---|---|---|---|
+| tokenId | `Long` | `token_id` | PK |
+| user | `User` | `user_id` | `@ManyToOne`, not null |
+| tokenHash | `String` | `token_hash` | not null, **unique**, length 64. SHA-256 hex digest |
+| expiresAt | `LocalDateTime` | `expires_at` | not null |
+| usedAt | `LocalDateTime` | `used_at` | nullable; null until consumed |
+| createdAt | `LocalDateTime` | `created_at` | not null, not updatable. Set in `@PrePersist` |
+
+Repository `repository.account.PasswordResetTokenRepository`:
+`Optional<PasswordResetToken> findByTokenHash(String tokenHash)`,
+`List<PasswordResetToken> findByUser(User user)`.
+Read by: Luyao. Written by: Luyao.
 
 ---
 
@@ -283,4 +311,4 @@ Plus `corroboration` rows linking the three Harassment reports to each other. Th
 
 ### Luyao `@Order(5)`
 
-Whatever the account feature needs, e.g. password hashes for the seeded users.
+No demo credentials or usable password-reset tokens are seeded. Existing demo users have a null `passwordHash` until credentials are set through the account feature.
