@@ -59,6 +59,7 @@ Install these, then **close and reopen your terminal** so it sees them.
    notepad backend\local.properties                                     # macOS: open -e backend/local.properties
    ```
    Type your MySQL root password after `spring.datasource.password=` and save. This file is in `.gitignore`, so it never goes to GitHub. That keeps your password private, and everyone keeps their own.
+   Password-reset email is optional for local development. To enable it, uncomment and fill the SMTP settings in `backend\local.properties`, or set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, and `VERISAFE_FRONTEND_URL` in the environment. Keep SMTP credentials out of Git; set `VERISAFE_COOKIE_SECURE=true` when serving over HTTPS.
 3. **Start it** (pick one). The first run downloads Maven and the libraries, which takes a few minutes.
    - **IntelliJ:** with `backend` open, wait for the Maven sync to finish (progress bar at the bottom), then open `VerisafeApplication.java` → green ▶ next to `main`.
    - **Terminal:**
@@ -84,7 +85,7 @@ npm install     # first time, and whenever package.json changed
 npm run dev     # prints  Local: http://localhost:5173/
 ```
 
-Open <http://localhost:5173>. The index page should say **Backend: reachable, 14 users**. Use the two **Sign in as** menus to pick the phone user and the console user, then open `/app` (phone) and `/console`. Stop with Ctrl+C.
+Open <http://localhost:5173>. The index page should say **Backend: reachable, 14 users**. Register at `/register` or sign in at `/login`, then open `/app` (phone) or `/console`. Seeded demo users do not have password credentials; register a new account to test authentication. With account authentication enabled (the default), the existing **Sign in as** menus are prototype controls and do not change the authenticated backend user. Password recovery at `/forgot-password` requires the optional SMTP settings above; without them, the endpoint responds that email delivery is unavailable. Stop with Ctrl+C.
 
 **Only your feature, frontend:**
 ```powershell
@@ -167,6 +168,7 @@ Search this page (Ctrl+F) for a few words of your error.
 |---|---|---|
 | Index page: **Backend: Not reachable. Is the backend running on port 8080?** and the terminal shows `[vite] http proxy error: /api/users` `AggregateError [ECONNREFUSED]` | The backend isn't running | Start the backend ([section 3](#3-run-the-backend)), then refresh |
 | "Sign in as" shows **Backend offline**, or the list is empty | Backend down, or no users in the database | Start the backend; check <http://localhost:8080/api/users> lists users. Empty list (`[]`)? [Reset the database](#7-reset-the-database) |
+| Password recovery says email delivery is unavailable | SMTP is not configured | Configure the optional SMTP settings in `backend\local.properties` or environment variables; check the backend log for delivery errors |
 | `npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open '…\VeriSafe\package.json'` | You ran npm in the repo root, not in `frontend/` | `cd frontend` first |
 | `'vite' is not recognized as an internal or external command` / `sh: vite: command not found` | Packages aren't installed | `npm install` in `frontend/` |
 | `You are using Node.js 18.x. Vite requires Node.js version 20.19+ or 22.12+.` | Node is too old | Install the current Node LTS, reopen the terminal |
