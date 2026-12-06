@@ -1,20 +1,29 @@
 // Owner: Cedeño
 import { differenceInMinutes } from 'date-fns'
-import { useParams } from 'react-router'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { MapView } from '@/core/components/MapView'
 import { StatusBadge } from '@/core/components/StatusBadge'
 import { CORROBORATION_RADIUS_M } from '@/core/config'
+import { isEnabled } from '@/core/features'
 import { formatReportId, relativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useReviewReport } from './api'
+import { useConfirmReport, useReviewReport } from './api'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { CorroborationList } from './components/CorroborationList'
+import { CriticalAlertPrompt } from './components/CriticalAlertPrompt'
 
 const REVIEWABLE = ['UNVERIFIED', 'PENDING_REVIEW']
 
 export function ReviewDetailPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { data: report, isPending, isError, error } = useReviewReport(id)
+  const confirmReport = useConfirmReport(id)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [alertPromptOpen, setAlertPromptOpen] = useState(false)
 
   if (isPending) {
     return (
@@ -48,6 +57,21 @@ export function ReviewDetailPage() {
       secondary: true,
     })),
   ]
+
+  function handleConfirm(values) {
+    confirmReport.mutate(values, {
+      onSuccess: () => {
+        toast.success(`${reportId} confirmed.`)
+        setConfirmOpen(false)
+        if (values.priority === 'CRITICAL' && isEnabled('alerts')) {
+          setAlertPromptOpen(true)
+        } else {
+          navigate('/console/queue')
+        }
+      },
+      onError: (mutationError) => toast.error(mutationError.message),
+    })
+  }
 
   return (
     <div className={cn('grid gap-6 px-4 pt-4 md:px-6 md:pt-6 lg:grid-cols-2', canReview ? 'pb-24' : 'pb-4 md:pb-6')}>
@@ -89,9 +113,23 @@ export function ReviewDetailPage() {
           <Button type="button" variant="outline">
             Dismiss
           </Button>
-          <Button type="button">Confirm</Button>
+          <Button type="button" onClick={() => setConfirmOpen(true)}>
+            Confirm
+          </Button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        onSubmit={handleConfirm}
+        pending={confirmReport.isPending}
+      />
+      <CriticalAlertPrompt
+        open={alertPromptOpen}
+        onCreate={() => navigate(`/console/alerts/new?report=${id}`)}
+        onLater={() => navigate('/console/queue')}
+      />
     </div>
   )
 }
