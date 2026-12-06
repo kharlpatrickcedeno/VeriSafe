@@ -15,8 +15,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
 
@@ -27,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.junit.jupiter.EnabledIf;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -34,6 +37,7 @@ import org.springframework.web.context.WebApplicationContext;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.entity.reporting.IncidentCategory;
 import com.cituccs.verisafe.entity.reporting.IncidentReport;
+import com.cituccs.verisafe.entity.reporting.ReportMedia;
 import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.repository.reporting.CorroborationRepository;
 import com.cituccs.verisafe.repository.reporting.IncidentCategoryRepository;
@@ -42,7 +46,12 @@ import com.cituccs.verisafe.repository.reporting.ReportMediaRepository;
 import com.cituccs.verisafe.seed.common.UserSeeder;
 
 @SpringBootTest
+@EnabledIf(expression = "${verisafe.features.reporting:true}", loadContext = true)
 class ReportingApiTests {
+
+    // About 300 m south of campus center: still on campus, but more than 100 m from every seeded demo report.
+    private static final double TEST_LAT = 10.29308;
+    private static final double TEST_LNG = 123.88046;
 
     @Autowired
     private WebApplicationContext context;
@@ -65,24 +74,32 @@ class ReportingApiTests {
     private MockMvc mockMvc;
     private User demoUser;
     private IncidentCategory category;
+    private Set<Long> existingReportIds;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
-        mediaRepository.deleteAll();
-        corroborationRepository.deleteAll();
-        reportRepository.deleteAll();
         demoUser = userRepository.findByEmail(UserSeeder.DEMO_USER_EMAIL).orElseThrow();
         category = categoryRepository.findByName("Suspicious Person").orElseThrow();
+        existingReportIds = reportRepository.findAll().stream()
+                .map(IncidentReport::getReportId)
+                .collect(Collectors.toSet());
     }
 
+    // Deletes only the reports a test created, with their photos and matches, so the seeded reports stay.
     @AfterEach
-    void cleanUpMediaFiles() throws IOException {
+    void deleteTestReports() throws IOException {
         for (IncidentReport report : reportRepository.findAll()) {
-            for (var media : mediaRepository.findByReport(report)) {
+            if (existingReportIds.contains(report.getReportId())) {
+                continue;
+            }
+            for (ReportMedia media : mediaRepository.findByReport(report)) {
                 Files.deleteIfExists(Path.of(
                         System.getProperty("java.io.tmpdir"), "verisafe-report-media", media.getFilePath()));
+                mediaRepository.delete(media);
             }
+            corroborationRepository.deleteAll(corroborationRepository.findByPrimaryReportOrMatchingReport(report, report));
+            reportRepository.delete(report);
         }
     }
 
@@ -96,18 +113,20 @@ class ReportingApiTests {
 
     @Test
     void submittingThirdNearbyReportPromotesTheWholeMatchingSet() throws Exception {
-        long firstReportId = submitReport(10.29578, 123.88046);
+        int reportsBefore = reportRepository.findByUserOrderByCreatedAtDesc(demoUser).size();
+
+        long firstReportId = submitReport(TEST_LAT, TEST_LNG);
         assertThat(reportRepository.findById(firstReportId).orElseThrow()
                 .getStatus().name()).isEqualTo("UNVERIFIED");
 
-        long secondReportId = submitReport(10.29578, 123.88060);
+        long secondReportId = submitReport(TEST_LAT, TEST_LNG + 0.00014);
         assertThat(reportRepository.findById(secondReportId).orElseThrow()
                 .getStatus().name()).isEqualTo("UNVERIFIED");
 
         mockMvc.perform(post("/api/reports")
                         .header("X-User-Id", demoUser.getUserId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody(10.29578, 123.88032)))
+                        .content(requestBody(TEST_LAT, TEST_LNG - 0.00014)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayId").value(containsString("CSR-")))
                 .andExpect(jsonPath("$.status").value("PENDING_REVIEW"))
@@ -125,7 +144,7 @@ class ReportingApiTests {
 
         mockMvc.perform(get("/api/reports").header("X-User-Id", demoUser.getUserId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3));
+                .andExpect(jsonPath("$.length()").value(reportsBefore + 3));
     }
 
     @Test
@@ -134,8 +153,8 @@ class ReportingApiTests {
                         .header("X-User-Id", demoUser.getUserId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"categoryId\":" + category.getCategoryId()
-                                + ",\"description\":\"          \",\"latitude\":10.29578,"
-                                + "\"longitude\":123.88046,\"anonymousFlag\":false,"
+                                + ",\"description\":\"          \",\"latitude\":" + TEST_LAT + ","
+                                + "\"longitude\":" + TEST_LNG + ",\"anonymousFlag\":false,"
                                 + "\"occurredAt\":\"" + LocalDateTime.now() + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("10 non-whitespace")));
@@ -150,7 +169,7 @@ class ReportingApiTests {
 
     @Test
     void reportDetailIsRestrictedToItsReporter() throws Exception {
-        long reportId = submitReport(10.29578, 123.88046);
+        long reportId = submitReport(TEST_LAT, TEST_LNG);
         User otherUser = userRepository.findByEmail("maria.santos@cit.edu").orElseThrow();
 
         mockMvc.perform(get("/api/reports/{reportId}", reportId)
@@ -169,20 +188,23 @@ class ReportingApiTests {
     void multipartSubmissionStoresAndServesAnImage() throws Exception {
         MockMultipartFile reportPart = new MockMultipartFile(
                 "report", "", MediaType.APPLICATION_JSON_VALUE,
-                requestBody(10.29578, 123.88046).getBytes(StandardCharsets.UTF_8));
+                requestBody(TEST_LAT, TEST_LNG).getBytes(StandardCharsets.UTF_8));
         MockMultipartFile photo = new MockMultipartFile(
                 "photos", "report.jpg", MediaType.IMAGE_JPEG_VALUE, jpegImage());
 
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        String response = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .multipart("/api/reports")
                         .file(reportPart)
                         .file(photo)
                         .header("X-User-Id", demoUser.getUserId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.media.length()").value(1))
-                .andExpect(jsonPath("$.media[0].mediaType").value(MediaType.IMAGE_JPEG_VALUE));
+                .andExpect(jsonPath("$.media[0].mediaType").value(MediaType.IMAGE_JPEG_VALUE))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
-        IncidentReport report = reportRepository.findAll().get(0);
+        IncidentReport report = reportRepository.findById(reportIdFrom(response)).orElseThrow();
         var storedMedia = mediaRepository.findByReport(report).get(0);
         mockMvc.perform(get("/api/reports/{reportId}/media/{mediaId}",
                         report.getReportId(), storedMedia.getMediaId())
@@ -203,6 +225,10 @@ class ReportingApiTests {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
+        return reportIdFrom(response);
+    }
+
+    private long reportIdFrom(String response) {
         Matcher reportId = Pattern.compile("\"reportId\":(\\d+)").matcher(response);
         if (!reportId.find()) {
             throw new AssertionError("The report submission response did not contain a reportId.");
