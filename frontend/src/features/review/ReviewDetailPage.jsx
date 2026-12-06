@@ -10,10 +10,11 @@ import { CORROBORATION_RADIUS_M } from '@/core/config'
 import { isEnabled } from '@/core/features'
 import { formatReportId, relativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useConfirmReport, useReviewReport } from './api'
+import { useConfirmReport, useDismissReport, useReviewReport } from './api'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CorroborationList } from './components/CorroborationList'
 import { CriticalAlertPrompt } from './components/CriticalAlertPrompt'
+import { DismissDialog } from './components/DismissDialog'
 
 const REVIEWABLE = ['UNVERIFIED', 'PENDING_REVIEW']
 
@@ -22,7 +23,9 @@ export function ReviewDetailPage() {
   const navigate = useNavigate()
   const { data: report, isPending, isError, error } = useReviewReport(id)
   const confirmReport = useConfirmReport(id)
+  const dismissReport = useDismissReport(id)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [dismissOpen, setDismissOpen] = useState(false)
   const [alertPromptOpen, setAlertPromptOpen] = useState(false)
 
   if (isPending) {
@@ -73,6 +76,16 @@ export function ReviewDetailPage() {
     })
   }
 
+  function handleDismiss(values) {
+    dismissReport.mutate(values, {
+      onSuccess: () => {
+        toast.success(`${reportId} dismissed.`)
+        navigate('/console/queue')
+      },
+      onError: (mutationError) => toast.error(mutationError.message),
+    })
+  }
+
   return (
     <div className={cn('grid gap-6 px-4 pt-4 md:px-6 md:pt-6 lg:grid-cols-2', canReview ? 'pb-24' : 'pb-4 md:pb-6')}>
       <section className="flex flex-col gap-4">
@@ -110,7 +123,7 @@ export function ReviewDetailPage() {
 
       {canReview && (
         <div className="fixed inset-x-0 bottom-0 z-10 flex justify-end gap-2 border-t bg-background px-4 py-3 md:left-56 md:px-6">
-          <Button type="button" variant="outline">
+          <Button type="button" variant="outline" onClick={() => setDismissOpen(true)}>
             Dismiss
           </Button>
           <Button type="button" onClick={() => setConfirmOpen(true)}>
@@ -124,6 +137,12 @@ export function ReviewDetailPage() {
         onOpenChange={setConfirmOpen}
         onSubmit={handleConfirm}
         pending={confirmReport.isPending}
+      />
+      <DismissDialog
+        open={dismissOpen}
+        onOpenChange={setDismissOpen}
+        onSubmit={handleDismiss}
+        pending={dismissReport.isPending}
       />
       <CriticalAlertPrompt
         open={alertPromptOpen}
