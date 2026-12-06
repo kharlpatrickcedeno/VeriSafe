@@ -27,7 +27,7 @@ export function ReportSubmittedPage() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 p-6 pt-10 text-center">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 pt-10 text-center md:my-10 md:rounded-xl md:border md:bg-background md:p-8 md:shadow-sm">
       <div className="flex size-12 items-center justify-center rounded-full border" aria-hidden>
         <Check className="size-5" />
       </div>

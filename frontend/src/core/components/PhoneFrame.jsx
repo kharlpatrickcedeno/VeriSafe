@@ -9,7 +9,10 @@ import { UserSwitcher } from './UserSwitcher'
 export function PhoneFrame() {
   const { pathname } = useLocation()
   const isReportingPage =
-    pathname === '/app/report' || pathname === '/app/reports' || pathname.startsWith('/app/reports/')
+    pathname === '/app/report' ||
+    pathname.startsWith('/app/report/submitted/') ||
+    pathname === '/app/reports' ||
+    pathname.startsWith('/app/reports/')
 
   return (
     <SurfaceProvider surface="app">
