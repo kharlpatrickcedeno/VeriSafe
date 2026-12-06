@@ -27,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.junit.jupiter.EnabledIf;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -42,6 +43,7 @@ import com.cituccs.verisafe.repository.reporting.ReportMediaRepository;
 import com.cituccs.verisafe.seed.common.UserSeeder;
 
 @SpringBootTest
+@EnabledIf(expression = "${verisafe.features.reporting:true}", loadContext = true)
 class ReportingApiTests {
 
     @Autowired

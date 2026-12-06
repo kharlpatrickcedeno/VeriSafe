@@ -92,7 +92,7 @@ public class ReportingService {
                 : Path.of(configuredMediaDirectory)).toAbsolutePath().normalize();
     }
 
-    /** Activity 1, category selection: return the categories and severity weights used by reporting. */
+    /** Returns the incident categories and their severity weights, sorted by name. */
     @Transactional(readOnly = true)
     public List<CategoryDto> listCategories() {
         return categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name")).stream()
@@ -100,7 +100,7 @@ public class ReportingService {
                 .toList();
     }
 
-    /** Activity 1, submit report: validate, persist media, detect matches, and promote qualifying reports. */
+    /** Saves a new report and its photos, records matching nearby reports, and moves them to PENDING_REVIEW when enough match. */
     @Transactional
     public ReportDto submit(User user, CreateReportRequest request, List<MultipartFile> photos) {
         if (request.description() == null || request.description().isBlank()
@@ -156,7 +156,7 @@ public class ReportingService {
         return toDto(savedReport);
     }
 
-    /** Activity 1, My Reports: list only the signed-in user's reports, newest first. */
+    /** Lists the signed-in user's own reports, newest first. */
     @Transactional(readOnly = true)
     public List<ReportDto> listMyReports(User user) {
         return reportRepository.findByUserOrderByCreatedAtDesc(user).stream()
@@ -164,13 +164,13 @@ public class ReportingService {
                 .toList();
     }
 
-    /** Activity 1, report detail: return a report only to its reporter. */
+    /** Returns one report, only to the user who submitted it. */
     @Transactional(readOnly = true)
     public ReportDto getMyReport(User user, Long reportId) {
         return toDto(requireOwnedReport(user, reportId));
     }
 
-    /** Activity 1, report detail: serve an attachment only to its reporter. */
+    /** Returns one photo of a report, only to the user who submitted the report. */
     @Transactional(readOnly = true)
     public MediaContent getMyReportMedia(User user, Long reportId, Long mediaId) {
         IncidentReport report = requireOwnedReport(user, reportId);
