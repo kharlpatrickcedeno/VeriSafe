@@ -8,7 +8,8 @@ import { UserSwitcher } from './UserSwitcher'
 /** Campus user surface: a 420px phone column, centered on desktop and full width on phones. */
 export function PhoneFrame() {
   const { pathname } = useLocation()
-  const isReportingPage = pathname === '/app/report' || pathname === '/app/reports'
+  const isReportingPage =
+    pathname === '/app/report' || pathname === '/app/reports' || pathname.startsWith('/app/reports/')
 
   return (
     <SurfaceProvider surface="app">
