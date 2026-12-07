@@ -39,7 +39,7 @@ import com.cituccs.verisafe.repository.account.PasswordResetTokenRepository;
 import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.service.account.PasswordHashService;
 
-@SpringBootTest
+@SpringBootTest(properties = "verisafe.features.account=true")
 class AccountApiTests {
 
     @Autowired

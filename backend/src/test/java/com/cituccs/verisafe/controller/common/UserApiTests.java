@@ -22,7 +22,7 @@ import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.seed.common.UserSeeder;
 
 // Plain @SpringBootTest + MockMvc from the context, so all test classes share one app and one H2 database.
-@SpringBootTest
+@SpringBootTest(properties = "verisafe.features.account=true")
 class UserApiTests {
 
     @Autowired
