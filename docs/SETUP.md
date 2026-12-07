@@ -70,7 +70,7 @@ Install these, then **close and reopen your terminal** so it sees them.
      ./mvnw spring-boot:run     # macOS
      ```
    It's ready when the log shows `Started VerisafeApplication` and `VeriSafe features: reporting=ON, review=ON, alerts=ON, account=ON`.
-4. **Check it:** open <http://localhost:8080/api/users>. You should see a JSON list of 14 users.
+4. **Check it:** register or sign in through the frontend, then open <http://localhost:8080/api/users/me> in the same browser. It returns the signed-in account. The user directory is restricted to signed-in security accounts and returns names/roles only.
 5. **Stop it:** Ctrl+C in the terminal (answer `Y` if cmd asks *Terminate batch job?*), or the red ■ in IntelliJ.
 
 The database `dbverisafe`, its tables and the demo data are created automatically on first start.
@@ -85,7 +85,7 @@ npm install     # first time, and whenever package.json changed
 npm run dev     # prints  Local: http://localhost:5173/
 ```
 
-Open <http://localhost:5173>. The index page should say **Backend: reachable, 14 users**. Register at `/register` or sign in at `/login`, then open `/app` (phone) or `/console`. Seeded demo users do not have password credentials; register a new account to test authentication. With account authentication enabled (the default), the existing **Sign in as** menus are prototype controls and do not change the authenticated backend user. Password recovery at `/forgot-password` requires the optional SMTP settings above; without them, the endpoint responds that email delivery is unavailable. Stop with Ctrl+C.
+Open <http://localhost:5173>. Register at `/register` or sign in at `/login`, then open `/app` (phone) or `/console`. The app and console share one server session; signing in as another account changes the authenticated account for both. The header displays the signed-in account and provides sign-out. Seeded demo users do not have password credentials; register a new campus account or provision security credentials separately. Password recovery at `/forgot-password` requires the optional SMTP settings above; without them, the endpoint responds that email delivery is unavailable. Stop with Ctrl+C.
 
 **Only your feature, frontend:**
 ```powershell
@@ -167,7 +167,7 @@ Search this page (Ctrl+F) for a few words of your error.
 | What you see | Why | Fix |
 |---|---|---|
 | Index page: **Backend: Not reachable. Is the backend running on port 8080?** and the terminal shows `[vite] http proxy error: /api/users` `AggregateError [ECONNREFUSED]` | The backend isn't running | Start the backend ([section 3](#3-run-the-backend)), then refresh |
-| "Sign in as" shows **Backend offline**, or the list is empty | Backend down, or no users in the database | Start the backend; check <http://localhost:8080/api/users> lists users. Empty list (`[]`)? [Reset the database](#7-reset-the-database) |
+| Sign-in says the backend cannot be reached | Backend down | Start the backend, then refresh. Sign-in requires a registered account or a provisioned security account. |
 | Password recovery says email delivery is unavailable | SMTP is not configured | Configure the optional SMTP settings in `backend\local.properties` or environment variables; check the backend log for delivery errors |
 | `npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open '…\VeriSafe\package.json'` | You ran npm in the repo root, not in `frontend/` | `cd frontend` first |
 | `'vite' is not recognized as an internal or external command` / `sh: vite: command not found` | Packages aren't installed | `npm install` in `frontend/` |
