@@ -11,8 +11,9 @@ export class ApiRequestError extends Error {
 }
 
 /**
- * fetch() for the backend: adds JSON headers and the surface's X-User-Id,
- * and throws ApiRequestError with the backend's message on any non-2xx response.
+ * fetch() for the backend: adds JSON headers and, for legacy feature-only runs,
+ * the surface's X-User-Id. Account-enabled requests use the server session cookie.
+ * Throws ApiRequestError with the backend's message on any non-2xx response.
  * Extra options: json (sent as the JSON body), body (raw, e.g. FormData), and
  * surface (whose X-User-Id to send; defaults to /app or /console from the URL).
  */

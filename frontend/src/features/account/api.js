@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { apiFetch } from '@/core/api/client'
 
 export function useLogin() {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (credentials) =>
       apiFetch('/api/account/login', {
@@ -11,10 +12,14 @@ export function useLogin() {
         json: credentials,
         surface: 'public',
       }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['auth', 'session'] })
+    },
   })
 }
 
 export function useRegister() {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (details) =>
       apiFetch('/api/account/register', {
@@ -22,16 +27,9 @@ export function useRegister() {
         json: details,
         surface: 'public',
       }),
-  })
-}
-
-export function useLogout() {
-  return useMutation({
-    mutationFn: () =>
-      apiFetch('/api/account/logout', {
-        method: 'POST',
-        surface: 'app',
-      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['auth', 'session'] })
+    },
   })
 }
 
