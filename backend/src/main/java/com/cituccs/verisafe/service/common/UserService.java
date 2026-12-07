@@ -8,7 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.cituccs.verisafe.dto.common.UserDto;
+import com.cituccs.verisafe.dto.common.UserSummaryDto;
 import com.cituccs.verisafe.entity.common.Role;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.repository.common.UserRepository;
@@ -24,13 +24,13 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    /** "Sign in as" picker. Null role means all users. */
+    /** Returns the minimal user details needed for authenticated security workflows. */
     @Transactional(readOnly = true)
-    public List<UserDto> listUsers(Role role) {
+    public List<UserSummaryDto> listUsers(Role role) {
         List<User> users = role == null
                 ? userRepository.findAll(BY_ID)
                 : userRepository.findByRole(role, BY_ID);
-        return users.stream().map(UserDto::from).toList();
+        return users.stream().map(UserSummaryDto::from).toList();
     }
 
     @Transactional(readOnly = true)

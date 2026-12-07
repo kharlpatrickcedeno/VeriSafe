@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.web.server.ResponseStatusException;
@@ -47,8 +48,8 @@ class PasswordResetEmailServiceTest {
     }
 
     private static ObjectProvider<MailSender> available(MailSender mailSender) {
-        ObjectProvider<MailSender> provider = mock(ObjectProvider.class);
-        org.mockito.Mockito.when(provider.getIfAvailable()).thenReturn(mailSender);
-        return provider;
+        StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
+        beanFactory.addBean("mailSender", mailSender);
+        return beanFactory.getBeanProvider(MailSender.class);
     }
 }

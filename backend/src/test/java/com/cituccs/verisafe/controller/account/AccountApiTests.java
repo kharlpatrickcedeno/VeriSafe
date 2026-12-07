@@ -176,6 +176,31 @@ class AccountApiTests {
     }
 
     @Test
+    void logoutInvalidatesTheSecurityConsoleSession() throws Exception {
+        String email = uniqueEmail();
+        String password = "ConsolePassword123";
+        User securityUser = new User("Console Test", email, Role.SECURITY);
+        securityUser.setPasswordHash(passwordHashService.encode(password));
+        userRepository.save(securityUser);
+
+        MvcResult login = mockMvc.perform(post("/api/account/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new LoginRequest(email, password))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("SECURITY"))
+                .andReturn();
+
+        MockHttpSession session = sessionFrom(login);
+        mockMvc.perform(get("/api/users/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("SECURITY"));
+        mockMvc.perform(post("/api/account/logout").session(session))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/users/me").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void resetPasswordConsumesTheTokenAndChangesThePassword() throws Exception {
         String email = uniqueEmail();
         String oldPassword = "OldResetPassword123";

@@ -89,27 +89,53 @@ class UserApiTests {
     }
 
     @Test
-    void listsAllUsersDemoUserFirst() throws Exception {
+    void userDirectoryRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/users"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Not signed in."));
+    }
+
+    @Test
+    void userDirectoryIsSecurityOnlyAndOmitsPrivateFields() throws Exception {
+        User ramon = userRepository.findByEmail(UserSeeder.OFFICER_1_EMAIL).orElseThrow();
+
+        mockMvc.perform(get("/api/users").session(sessionFor(ramon.getUserId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(14))
-                .andExpect(jsonPath("$[0].email").value(UserSeeder.DEMO_USER_EMAIL));
+                .andExpect(jsonPath("$[0].name").value("Juan Dela Cruz"))
+                .andExpect(jsonPath("$[0].role").value("CAMPUS_USER"))
+                .andExpect(jsonPath("$[0].email").doesNotExist())
+                .andExpect(jsonPath("$[0].latitude").doesNotExist())
+                .andExpect(jsonPath("$[0].longitude").doesNotExist())
+                .andExpect(jsonPath("$[0].deviceToken").doesNotExist());
+    }
+
+    @Test
+    void campusUserCannotBrowseTheUserDirectory() throws Exception {
+        User campusUser = userRepository.findByEmail(UserSeeder.DEMO_USER_EMAIL).orElseThrow();
+
+        mockMvc.perform(get("/api/users").session(sessionFor(campusUser.getUserId())))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void filtersByRoleVillanuevaFirst() throws Exception {
-        mockMvc.perform(get("/api/users").param("role", "SECURITY"))
+        User ramon = userRepository.findByEmail(UserSeeder.OFFICER_1_EMAIL).orElseThrow();
+        MockHttpSession session = sessionFor(ramon.getUserId());
+
+        mockMvc.perform(get("/api/users").session(session).param("role", "SECURITY"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].name").value("Officer Ramon Villanueva"));
 
-        mockMvc.perform(get("/api/users").param("role", "CAMPUS_USER"))
+        mockMvc.perform(get("/api/users").session(session).param("role", "CAMPUS_USER"))
                 .andExpect(jsonPath("$.length()").value(11));
     }
 
     @Test
     void unknownRoleGives400ListingTheAllowedValues() throws Exception {
-        mockMvc.perform(get("/api/users").param("role", "BOSS"))
+        User ramon = userRepository.findByEmail(UserSeeder.OFFICER_1_EMAIL).orElseThrow();
+        mockMvc.perform(get("/api/users").session(sessionFor(ramon.getUserId())).param("role", "BOSS"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value(containsString("CAMPUS_USER, SECURITY, ADMIN")));
