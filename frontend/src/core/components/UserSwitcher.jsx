@@ -1,13 +1,20 @@
 // Owner: Common
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { useLogout, useMe } from '@/core/api/users'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useLogout, useMe, useUsers } from '@/core/api/users'
+import { isEnabled } from '@/core/features'
 import { SURFACE_ROLE } from '@/core/session/session'
 import { useSession } from '@/core/session/useSession'
 import { cn } from '@/lib/utils'
 
+/** Accounts on: the signed-in name and Sign out. Accounts off: the "Sign in as" picker. */
+export function UserSwitcher(props) {
+  return isEnabled('account') ? <AccountSwitcher {...props} /> : <SignInAsPicker {...props} />
+}
+
 /** Displays the server-authenticated account; identity changes require signing in again. */
-export function UserSwitcher({ surface, className }) {
+function AccountSwitcher({ surface, className }) {
   const navigate = useNavigate()
   const { userId } = useSession(surface)
   const user = useMe()
@@ -56,5 +63,30 @@ export function UserSwitcher({ surface, className }) {
         {logout.isPending ? 'Signing out…' : 'Sign out'}
       </Button>
     </div>
+  )
+}
+
+/** Picks the user for this surface from the seeded users of its role. */
+function SignInAsPicker({ surface, className }) {
+  const { userId, setUserId } = useSession(surface)
+  const users = useUsers(SURFACE_ROLE[surface])
+
+  return (
+    <Select
+      value={userId != null ? String(userId) : ''}
+      onValueChange={(value) => setUserId(Number(value))}
+      disabled={!users.data?.length}
+    >
+      <SelectTrigger size="sm" aria-label="Sign in as" className={cn('max-w-full', className)}>
+        <SelectValue placeholder={users.isError ? 'Backend offline' : 'Sign in as…'} />
+      </SelectTrigger>
+      <SelectContent>
+        {users.data?.map((user) => (
+          <SelectItem key={user.userId} value={String(user.userId)}>
+            {user.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
