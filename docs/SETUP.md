@@ -92,6 +92,7 @@ Open <http://localhost:5173>. Sign in at `/login`, then open `/app` (phone) or `
 $env:VITE_FEATURES="review"; npm run dev     # PowerShell. Stays set in this terminal; undo with: Remove-Item Env:VITE_FEATURES
 VITE_FEATURES=review npm run dev             # macOS
 ```
+Without `account` in the list there's no sign-in. The index page shows **Backend: reachable, 14 users** and two **Sign in as** menus to pick the phone user and the console user. Turn accounts off on the backend too (`verisafe.features.account=false`, see below).
 
 **Features off, backend** (pick one):
 - Command line: `.\mvnw spring-boot:run "-Dspring-boot.run.arguments=--verisafe.features.alerts=false"` (keep the quotes in PowerShell).
@@ -168,6 +169,7 @@ Search this page (Ctrl+F) for a few words of your error.
 |---|---|---|
 | Index page: **Backend: Not reachable. Is the backend running on port 8080?** and the terminal shows `[vite] http proxy error: /api/users` `AggregateError [ECONNREFUSED]` | The backend isn't running | Start the backend ([section 3](#3-run-the-backend)), then refresh |
 | Sign-in says the backend cannot be reached | Backend down | Start the backend, then refresh |
+| Accounts off: "Sign in as" shows **Backend offline**, or the list is empty | Backend down, no users in the database, or the backend still has accounts on | Start the backend with `verisafe.features.account=false`. Empty list? [Reset the database](#7-reset-the-database) |
 | **Invalid email or password** for a seeded user | Wrong password, or that user's password was changed earlier | Use `verisafe123`. If it was changed, use Forgot password or [reset the database](#7-reset-the-database) |
 | Password recovery says email delivery is unavailable | SMTP is not configured | Configure the optional SMTP settings in `backend\local.properties` or environment variables; check the backend log for delivery errors |
 | `npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open '…\VeriSafe\package.json'` | You ran npm in the repo root, not in `frontend/` | `cd frontend` first |
