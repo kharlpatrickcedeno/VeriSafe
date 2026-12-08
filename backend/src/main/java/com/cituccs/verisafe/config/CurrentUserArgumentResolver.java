@@ -44,6 +44,17 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
     @Override
     public User resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+        try {
+            return resolve(webRequest);
+        } catch (UnauthorizedException e) {
+            if (parameter.getParameterAnnotation(CurrentUser.class).required()) {
+                throw e;
+            }
+            return null;
+        }
+    }
+
+    private User resolve(NativeWebRequest webRequest) {
         if (accountFeatureEnabled) {
             HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
             HttpSession session = request == null ? null : request.getSession(false);

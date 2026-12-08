@@ -7,9 +7,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Injects the signed-in User into a controller method. Never null: missing user means 401. */
+/** Injects the signed-in User into a controller method. Missing user means 401, or null with required = false. */
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 public @interface CurrentUser {
+    boolean required() default true;
 }
