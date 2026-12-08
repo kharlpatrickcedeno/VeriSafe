@@ -85,7 +85,7 @@ npm install     # first time, and whenever package.json changed
 npm run dev     # prints  Local: http://localhost:5173/
 ```
 
-Open <http://localhost:5173>. Register at `/register` or sign in at `/login`, then open `/app` (phone) or `/console`. The app and console share one server session; signing in as another account changes the authenticated account for both. The header displays the signed-in account and provides sign-out. Seeded demo users do not have password credentials; register a new campus account or provision security credentials separately. Password recovery at `/forgot-password` requires the optional SMTP settings above; without them, the endpoint responds that email delivery is unavailable. Stop with Ctrl+C.
+Open <http://localhost:5173>. Sign in at `/login`, then open `/app` (phone) or `/console`. Every seeded user has the demo password `verisafe123`: use `juan.cruz@cit.edu` for the phone app, or an officer (`ramon.villanueva@cit.edu`, `liza.ocampo@cit.edu`, `dennis.abella@cit.edu`) for the console. You can also register a new campus account at `/register`. The app and console share one server session; signing in as another account changes the authenticated account for both. The header displays the signed-in account and provides sign-out. Password recovery at `/forgot-password` requires the optional SMTP settings above; without them, the endpoint responds that email delivery is unavailable. Stop with Ctrl+C.
 
 **Only your feature, frontend:**
 ```powershell
@@ -167,7 +167,8 @@ Search this page (Ctrl+F) for a few words of your error.
 | What you see | Why | Fix |
 |---|---|---|
 | Index page: **Backend: Not reachable. Is the backend running on port 8080?** and the terminal shows `[vite] http proxy error: /api/users` `AggregateError [ECONNREFUSED]` | The backend isn't running | Start the backend ([section 3](#3-run-the-backend)), then refresh |
-| Sign-in says the backend cannot be reached | Backend down | Start the backend, then refresh. Sign-in requires a registered account or a provisioned security account. |
+| Sign-in says the backend cannot be reached | Backend down | Start the backend, then refresh |
+| **Invalid email or password** for a seeded user | Wrong password, or that user's password was changed earlier | Use `verisafe123`. If it was changed, use Forgot password or [reset the database](#7-reset-the-database) |
 | Password recovery says email delivery is unavailable | SMTP is not configured | Configure the optional SMTP settings in `backend\local.properties` or environment variables; check the backend log for delivery errors |
 | `npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open '…\VeriSafe\package.json'` | You ran npm in the repo root, not in `frontend/` | `cd frontend` first |
 | `'vite' is not recognized as an internal or external command` / `sh: vite: command not found` | Packages aren't installed | `npm install` in `frontend/` |
