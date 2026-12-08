@@ -34,14 +34,17 @@ public class ReportingSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ReportingSeeder.class);
 
-    private static final List<IncidentCategory> CATEGORIES = List.of(
-            new IncidentCategory("Theft", 3),
-            new IncidentCategory("Suspicious Person", 4),
-            new IncidentCategory("Harassment", 4),
-            new IncidentCategory("Fire/Smoke", 5),
-            new IncidentCategory("Medical Emergency", 5),
-            new IncidentCategory("Facility Hazard", 2),
-            new IncidentCategory("Other", 1));
+    private record SeedCategory(String name, int severityWeight) {
+    }
+
+    private static final List<SeedCategory> CATEGORIES = List.of(
+            new SeedCategory("Theft", 3),
+            new SeedCategory("Suspicious Person", 4),
+            new SeedCategory("Harassment", 4),
+            new SeedCategory("Fire/Smoke", 5),
+            new SeedCategory("Medical Emergency", 5),
+            new SeedCategory("Facility Hazard", 2),
+            new SeedCategory("Other", 1));
 
     private record SeedReport(String email, String category, ReportStatus status, boolean anonymous,
             int northM, int eastM, int createdMinutesAgo, int occurredMinutesBefore, String description) {
@@ -98,7 +101,10 @@ public class ReportingSeeder implements ApplicationRunner {
         if (categoryRepository.count() > 0) {
             log.info("ReportingSeeder: categories already present, skipping.");
         } else {
-            categoryRepository.saveAll(CATEGORIES);
+            List<IncidentCategory> categories = CATEGORIES.stream()
+                    .map(category -> new IncidentCategory(category.name(), category.severityWeight()))
+                    .toList();
+            categoryRepository.saveAll(categories);
             log.info("ReportingSeeder: inserted {} incident categories.", CATEGORIES.size());
         }
 

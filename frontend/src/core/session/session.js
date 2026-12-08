@@ -55,6 +55,11 @@ export function setSessionUserId(surface, userId) {
   emit()
 }
 
+export function clearSessions() {
+  setSessionUserId('app', null)
+  setSessionUserId('console', null)
+}
+
 export function surfaceFromPath(pathname = window.location.pathname) {
   return pathname.startsWith('/console') ? 'console' : 'app'
 }

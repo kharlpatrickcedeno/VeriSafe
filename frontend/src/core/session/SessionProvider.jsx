@@ -1,8 +1,11 @@
 // Owner: Common
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useSyncExternalStore } from 'react'
+import { ApiRequestError, apiFetch } from '@/core/api/client'
 import { useUsers } from '@/core/api/users'
+import { isEnabled } from '@/core/features'
 import {
+  clearSessions,
   getSessions,
   setSessionUserId,
   subscribeSessions,
@@ -11,12 +14,55 @@ import {
   SurfaceContext,
 } from './session'
 
-/**
- * Stand-in for login: the "Sign in as" picker sets the user per surface, defaulting to the
- * first seeded user of the right role. Gavin's account feature replaces how a session is set
- * (this provider and UserSwitcher); useSession() stays the same for everyone.
- */
+/** Accounts on: follow the signed-in account. Accounts off: the "Sign in as" picker sets each surface's user. */
 export function SessionProvider({ children }) {
+  return isEnabled('account') ? (
+    <AccountSession>{children}</AccountSession>
+  ) : (
+    <PickerSession>{children}</PickerSession>
+  )
+}
+
+/** Mirrors the server-authenticated identity into the UI session store. */
+function AccountSession({ children }) {
+  const queryClient = useQueryClient()
+  const authSession = useQuery({
+    queryKey: ['auth', 'session'],
+    queryFn: () => apiFetch('/api/users/me', { surface: 'app' }),
+    retry: false,
+    staleTime: Infinity,
+  })
+
+  useEffect(() => {
+    return subscribeSessions(() => {
+      void queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+    })
+  }, [queryClient])
+
+  useEffect(() => {
+    const user = authSession.data
+    if (user?.role === 'CAMPUS_USER') {
+      setSessionUserId('app', user.userId)
+      setSessionUserId('console', null)
+    } else if (user?.role === 'SECURITY') {
+      setSessionUserId('app', null)
+      setSessionUserId('console', user.userId)
+    } else if (user || (authSession.error instanceof ApiRequestError && authSession.error.status === 401)) {
+      clearSessions()
+    }
+  }, [authSession.data, authSession.error])
+
+  useEffect(() => {
+    if (authSession.data) {
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'me' })
+    }
+  }, [authSession.data, queryClient])
+
+  return children
+}
+
+/** Picks the user per surface, defaulting to the first seeded user of the right role. */
+function PickerSession({ children }) {
   const queryClient = useQueryClient()
   const sessions = useSyncExternalStore(subscribeSessions, getSessions)
   const users = useUsers()

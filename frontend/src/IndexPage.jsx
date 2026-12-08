@@ -1,42 +1,17 @@
 // Owner: Common
 import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { useUsers } from '@/core/api/users'
 import { UserSwitcher } from '@/core/components/UserSwitcher'
-import { features } from '@/core/features'
+import { features, isEnabled } from '@/core/features'
 
 export function IndexPage() {
-  const users = useUsers()
-
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold">VeriSafe</h1>
       <p className="mt-1 text-sm text-muted-foreground">Campus Safety Reporting &amp; Verification System</p>
 
-      <p className="mt-4 text-sm" role="status">
-        Backend:{' '}
-        {users.isPending ? (
-          <span className="text-muted-foreground">checking…</span>
-        ) : users.isError ? (
-          <span className="font-medium text-destructive">{users.error.message}</span>
-        ) : (
-          <span className="font-medium text-emerald-700">reachable, {users.data.length} users</span>
-        )}
-      </p>
-
-      <section className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">
-            Phone app <Link to="/app" className="font-mono text-xs font-normal text-primary">/app</Link>
-          </span>
-          <UserSwitcher surface="app" className="w-full" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">
-            Console <Link to="/console" className="font-mono text-xs font-normal text-primary">/console</Link>
-          </span>
-          <UserSwitcher surface="console" className="w-full" />
-        </div>
-      </section>
+      {isEnabled('account') ? <AccountLinks /> : <SignInAsPickers />}
 
       <div className="mt-8 flex flex-col gap-4">
         {features.length === 0 && <p className="text-sm text-muted-foreground">No features enabled.</p>}
@@ -65,5 +40,57 @@ export function IndexPage() {
         })}
       </div>
     </div>
+  )
+}
+
+function AccountLinks() {
+  return (
+    <>
+      <p className="mt-4 text-sm text-muted-foreground">
+        Sign in with an account to continue, or register as a campus user.
+      </p>
+      <div className="mt-4 flex gap-2">
+        <Button asChild><Link to="/login">Sign in</Link></Button>
+        <Button asChild variant="outline"><Link to="/register">Register</Link></Button>
+      </div>
+      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+        <Button asChild variant="outline"><Link to="/app">Open campus app</Link></Button>
+        <Button asChild variant="outline"><Link to="/console">Open security console</Link></Button>
+      </div>
+    </>
+  )
+}
+
+function SignInAsPickers() {
+  const users = useUsers()
+
+  return (
+    <>
+      <p className="mt-4 text-sm" role="status">
+        Backend:{' '}
+        {users.isPending ? (
+          <span className="text-muted-foreground">checking…</span>
+        ) : users.isError ? (
+          <span className="font-medium text-destructive">{users.error.message}</span>
+        ) : (
+          <span className="font-medium text-emerald-700">reachable, {users.data.length} users</span>
+        )}
+      </p>
+
+      <section className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">
+            Phone app <Link to="/app" className="font-mono text-xs font-normal text-primary">/app</Link>
+          </span>
+          <UserSwitcher surface="app" className="w-full" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">
+            Console <Link to="/console" className="font-mono text-xs font-normal text-primary">/console</Link>
+          </span>
+          <UserSwitcher surface="console" className="w-full" />
+        </div>
+      </section>
+    </>
   )
 }

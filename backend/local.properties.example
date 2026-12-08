@@ -1,3 +1,16 @@
 # Copy to local.properties and fill in your MySQL root password.
 # local.properties is git-ignored, so each member keeps their own password out of GitHub.
 spring.datasource.password=
+
+# Optional password-reset email settings. Uncomment and configure to enable recovery.
+# spring.mail.host=smtp.example.com
+# spring.mail.port=587
+# spring.mail.username=
+# spring.mail.password=
+# spring.mail.properties.mail.smtp.auth=true
+# spring.mail.properties.mail.smtp.starttls.enable=true
+# verisafe.account.mail-from=no-reply@example.com
+# verisafe.account.frontend-url=http://localhost:5173
+
+# Password the seeded demo users (officers included) sign in with. Only applies to users without one yet.
+# verisafe.account.demo-password=verisafe123
