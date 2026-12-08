@@ -37,6 +37,7 @@ import com.cituccs.verisafe.entity.common.Role;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.repository.account.PasswordResetTokenRepository;
 import com.cituccs.verisafe.repository.common.UserRepository;
+import com.cituccs.verisafe.seed.common.UserSeeder;
 import com.cituccs.verisafe.service.account.PasswordHashService;
 
 @SpringBootTest(properties = "verisafe.features.account=true")
@@ -116,6 +117,16 @@ class AccountApiTests {
         mockMvc.perform(get("/api/users/me").session(sessionFrom(result)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
+    }
+
+    @Test
+    void seededOfficerSignsInWithTheDemoPassword() throws Exception {
+        mockMvc.perform(post("/api/account/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new LoginRequest(UserSeeder.OFFICER_1_EMAIL, "verisafe123"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(UserSeeder.OFFICER_1_EMAIL))
+                .andExpect(jsonPath("$.role").value("SECURITY"));
     }
 
     @Test

@@ -51,6 +51,10 @@ export function LoginPage() {
           Create an account
         </Link>
       </div>
+      <p className="mt-4 text-xs text-muted-foreground">
+        Demo accounts: any seeded email, password verisafe123 (security: ramon.villanueva@cit.edu,
+        liza.ocampo@cit.edu, dennis.abella@cit.edu).
+      </p>
     </AuthLayout>
   )
 }
