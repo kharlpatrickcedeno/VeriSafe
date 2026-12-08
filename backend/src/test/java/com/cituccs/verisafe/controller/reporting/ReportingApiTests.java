@@ -28,12 +28,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.junit.jupiter.EnabledIf;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.cituccs.verisafe.config.CurrentUserArgumentResolver;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.entity.reporting.IncidentCategory;
 import com.cituccs.verisafe.entity.reporting.IncidentReport;
@@ -45,7 +47,7 @@ import com.cituccs.verisafe.repository.reporting.IncidentReportRepository;
 import com.cituccs.verisafe.repository.reporting.ReportMediaRepository;
 import com.cituccs.verisafe.seed.common.UserSeeder;
 
-@SpringBootTest
+@SpringBootTest(properties = "verisafe.features.account=true")
 @EnabledIf(expression = "${verisafe.features.reporting:true}", loadContext = true)
 class ReportingApiTests {
 
@@ -124,7 +126,7 @@ class ReportingApiTests {
                 .getStatus().name()).isEqualTo("UNVERIFIED");
 
         mockMvc.perform(post("/api/reports")
-                        .header("X-User-Id", demoUser.getUserId())
+                        .session(sessionFor(demoUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody(TEST_LAT, TEST_LNG - 0.00014)))
                 .andExpect(status().isOk())
@@ -138,11 +140,11 @@ class ReportingApiTests {
                 .getStatus().name()).isEqualTo("PENDING_REVIEW");
 
         mockMvc.perform(get("/api/reports/{reportId}", firstReportId)
-                        .header("X-User-Id", demoUser.getUserId()))
+                        .session(sessionFor(demoUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pendingReviewAt").isString());
 
-        mockMvc.perform(get("/api/reports").header("X-User-Id", demoUser.getUserId()))
+        mockMvc.perform(get("/api/reports").session(sessionFor(demoUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(reportsBefore + 3));
     }
@@ -150,7 +152,7 @@ class ReportingApiTests {
     @Test
     void reportCannotBeSubmittedWithAnInvalidDescriptionOrOffCampusLocation() throws Exception {
         mockMvc.perform(post("/api/reports")
-                        .header("X-User-Id", demoUser.getUserId())
+                        .session(sessionFor(demoUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"categoryId\":" + category.getCategoryId()
                                 + ",\"description\":\"          \",\"latitude\":" + TEST_LAT + ","
@@ -160,7 +162,7 @@ class ReportingApiTests {
                 .andExpect(jsonPath("$.message").value(containsString("10 non-whitespace")));
 
         mockMvc.perform(post("/api/reports")
-                        .header("X-User-Id", demoUser.getUserId())
+                        .session(sessionFor(demoUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody(10.31, 123.88)))
                 .andExpect(status().isBadRequest())
@@ -173,11 +175,11 @@ class ReportingApiTests {
         User otherUser = userRepository.findByEmail("maria.santos@cit.edu").orElseThrow();
 
         mockMvc.perform(get("/api/reports/{reportId}", reportId)
-                        .header("X-User-Id", otherUser.getUserId()))
+                        .session(sessionFor(otherUser)))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/api/reports/{reportId}", reportId)
-                        .header("X-User-Id", demoUser.getUserId()))
+                        .session(sessionFor(demoUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reportId").value(reportId))
                 .andExpect(jsonPath("$.category.name").value("Suspicious Person"))
@@ -196,7 +198,7 @@ class ReportingApiTests {
                         .multipart("/api/reports")
                         .file(reportPart)
                         .file(photo)
-                        .header("X-User-Id", demoUser.getUserId()))
+                        .session(sessionFor(demoUser)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.media.length()").value(1))
                 .andExpect(jsonPath("$.media[0].mediaType").value(MediaType.IMAGE_JPEG_VALUE))
@@ -208,7 +210,7 @@ class ReportingApiTests {
         var storedMedia = mediaRepository.findByReport(report).get(0);
         mockMvc.perform(get("/api/reports/{reportId}/media/{mediaId}",
                         report.getReportId(), storedMedia.getMediaId())
-                        .header("X-User-Id", demoUser.getUserId()))
+                        .session(sessionFor(demoUser)))
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .content().contentType(MediaType.IMAGE_JPEG))
@@ -218,7 +220,7 @@ class ReportingApiTests {
 
     private long submitReport(double latitude, double longitude) throws Exception {
         String response = mockMvc.perform(post("/api/reports")
-                        .header("X-User-Id", demoUser.getUserId())
+                        .session(sessionFor(demoUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody(latitude, longitude)))
                 .andExpect(status().isOk())
@@ -226,6 +228,12 @@ class ReportingApiTests {
                 .getResponse()
                 .getContentAsString();
         return reportIdFrom(response);
+    }
+
+    private MockHttpSession sessionFor(User user) {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(CurrentUserArgumentResolver.SESSION_USER_ID_ATTRIBUTE, user.getUserId());
+        return session;
     }
 
     private long reportIdFrom(String response) {

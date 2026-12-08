@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.junit.jupiter.EnabledIf;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.cituccs.verisafe.config.CurrentUserArgumentResolver;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.entity.reporting.Corroboration;
 import com.cituccs.verisafe.entity.reporting.IncidentCategory;
@@ -43,7 +45,7 @@ import com.cituccs.verisafe.repository.review.ReportReviewRepository;
 import com.cituccs.verisafe.seed.common.UserSeeder;
 import com.jayway.jsonpath.JsonPath;
 
-@SpringBootTest
+@SpringBootTest(properties = "verisafe.features.account=true")
 @EnabledIf(expression = "${verisafe.features.review:true}", loadContext = true)
 class ReviewApiTests {
 
@@ -198,9 +200,15 @@ class ReviewApiTests {
 
     private ResultActions sendJson(MockHttpServletRequestBuilder request, User user, String body) throws Exception {
         return mockMvc.perform(request
-                .header("X-User-Id", user.getUserId())
+                .session(sessionFor(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
+    }
+
+    private MockHttpSession sessionFor(User user) {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(CurrentUserArgumentResolver.SESSION_USER_ID_ATTRIBUTE, user.getUserId());
+        return session;
     }
 
     // Categories are found by name, or created when the reporting feature is off and didn't seed them.
