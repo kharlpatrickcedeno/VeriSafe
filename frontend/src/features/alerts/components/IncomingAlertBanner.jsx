@@ -1,5 +1,6 @@
 // Owner: Luyao
 import { useLocation, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -50,8 +51,12 @@ export function IncomingAlertBanner() {
             <Button
               disabled={markRead.isPending}
               onClick={async () => {
-                await markRead.mutateAsync(criticalAlert.alertId)
-                navigate(`/app/alerts/${criticalAlert.alertId}`)
+                try {
+                  await markRead.mutateAsync(criticalAlert.alertId)
+                  navigate(`/app/alerts/${criticalAlert.alertId}`)
+                } catch (error) {
+                  toast.error(error.message)
+                }
               }}
             >
               Acknowledge
@@ -81,8 +86,12 @@ export function IncomingAlertBanner() {
         variant="outline"
         disabled={markRead.isPending}
         onClick={async () => {
-          await markRead.mutateAsync(topAlert.alertId)
-          navigate(`/app/alerts/${topAlert.alertId}`)
+          try {
+            await markRead.mutateAsync(topAlert.alertId)
+            navigate(`/app/alerts/${topAlert.alertId}`)
+          } catch (error) {
+            toast.error(error.message)
+          }
         }}
       >
         View

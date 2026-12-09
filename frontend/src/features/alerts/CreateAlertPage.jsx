@@ -115,6 +115,11 @@ function CreateAlertForm({ draft }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <form onSubmit={handleValidate} className="grid gap-5">
+        {draft.alreadyHasAlert && (
+          <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" role="status">
+            An alert has already been sent for this incident.
+          </p>
+        )}
         <div className="rounded-lg border bg-muted/30 p-3 text-sm">
           <p className="font-medium">
             {formatReportId(draft.reportId)} · {draft.category}
