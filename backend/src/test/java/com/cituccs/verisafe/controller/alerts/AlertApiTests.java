@@ -2,6 +2,7 @@
 package com.cituccs.verisafe.controller.alerts;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -204,17 +205,26 @@ class AlertApiTests {
                 .orElseThrow();
         assertThat(campusRecipient.getDeliveryStatus()).isEqualTo(DeliveryStatus.READ);
 
-        mockMvc.perform(asUser(get("/api/notifications"), campusUser))
+        // Other seeded notifications may be in the demo user's inbox, so check only this test's items.
+        String inbox = mockMvc.perform(asUser(get("/api/notifications"), campusUser))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount").value(1))
-                .andExpect(jsonPath("$.items[*].id").value(hasItem(alertId.intValue())))
-                .andExpect(jsonPath("$.items[*].id").value(hasItem(notification.getNotificationId().intValue())));
+                .andExpect(jsonPath("$.items[?(@.kind == 'ALERT' && @.id == %d)].read", alertId)
+                        .value(contains(true)))
+                .andExpect(jsonPath("$.items[?(@.kind == 'NOTIFICATION' && @.id == %d)].read",
+                        notification.getNotificationId())
+                        .value(contains(false)))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        int unreadBefore = JsonPath.read(inbox, "$.unreadCount");
 
         mockMvc.perform(asUser(post("/api/notifications/{id}/read", notification.getNotificationId()), campusUser))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.read").value(true));
 
         assertThat(notificationRepository.findById(notification.getNotificationId()).orElseThrow().isRead()).isTrue();
+        mockMvc.perform(asUser(get("/api/notifications"), campusUser))
+                .andExpect(jsonPath("$.unreadCount").value(unreadBefore - 1));
     }
 
     @Test

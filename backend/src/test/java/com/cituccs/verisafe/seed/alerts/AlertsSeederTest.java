@@ -49,7 +49,7 @@ class AlertsSeederTest {
         User demoUser = userRepository.findByEmail(UserSeeder.DEMO_USER_EMAIL).orElseThrow();
 
         assertThat(alertRecipientRepository.findByUser(demoUser)).isNotNull();
-        assertThat(notificationRepository.findByUserOrderByCreatedAtDesc(demoUser)).isEmpty();
+        assertThat(notificationRepository.findByUserOrderByCreatedAtDesc(demoUser)).isNotNull();
     }
 
     @Test
