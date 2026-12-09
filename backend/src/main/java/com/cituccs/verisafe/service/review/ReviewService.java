@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,8 @@ import com.cituccs.verisafe.dto.review.DismissRequest;
 import com.cituccs.verisafe.dto.review.QueueItemDto;
 import com.cituccs.verisafe.dto.review.ReportDetailDto;
 import com.cituccs.verisafe.dto.review.UpdateAssignmentRequest;
+import com.cituccs.verisafe.entity.alerts.Notification;
+import com.cituccs.verisafe.entity.alerts.NotificationType;
 import com.cituccs.verisafe.entity.common.Role;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.entity.reporting.Corroboration;
@@ -29,6 +32,7 @@ import com.cituccs.verisafe.entity.review.ReportReview;
 import com.cituccs.verisafe.entity.review.ReviewDecision;
 import com.cituccs.verisafe.exception.BadRequestException;
 import com.cituccs.verisafe.exception.NotFoundException;
+import com.cituccs.verisafe.repository.alerts.NotificationRepository;
 import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.repository.reporting.CorroborationRepository;
 import com.cituccs.verisafe.repository.reporting.IncidentReportRepository;
@@ -51,16 +55,19 @@ public class ReviewService {
     private final UserRepository userRepository;
     private final ReportReviewRepository reviewRepository;
     private final FieldAssignmentRepository assignmentRepository;
+    private final NotificationRepository notificationRepository;
 
     public ReviewService(IncidentReportRepository reportRepository, CorroborationRepository corroborationRepository,
             ReportMediaRepository mediaRepository, UserRepository userRepository,
-            ReportReviewRepository reviewRepository, FieldAssignmentRepository assignmentRepository) {
+            ReportReviewRepository reviewRepository, FieldAssignmentRepository assignmentRepository,
+            NotificationRepository notificationRepository) {
         this.reportRepository = reportRepository;
         this.corroborationRepository = corroborationRepository;
         this.mediaRepository = mediaRepository;
         this.userRepository = userRepository;
         this.reviewRepository = reviewRepository;
         this.assignmentRepository = assignmentRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     /** Lists reports waiting for review: most severe first, then most corroborated, then newest. */
@@ -90,7 +97,7 @@ public class ReviewService {
         return toDetail(findReport(reportId));
     }
 
-    /** Sets the report to CONFIRMED, saves the review and assigns the chosen officers. */
+    /** Sets the report to CONFIRMED, saves the review, assigns the chosen officers and notifies the reporter. */
     @Transactional
     public ReportDetailDto confirm(User reviewer, Long reportId, ConfirmRequest request) {
         requireSecurity(reviewer);
@@ -108,15 +115,16 @@ public class ReviewService {
 
         report.setStatus(ReportStatus.CONFIRMED);
         reportRepository.save(report);
-        reviewRepository.save(new ReportReview(report, reviewer, ReviewDecision.CONFIRMED, request.priority(),
-                null, null));
+        ReportReview review = reviewRepository.save(new ReportReview(report, reviewer, ReviewDecision.CONFIRMED,
+                request.priority(), null, null));
         for (User officer : officers) {
             assignmentRepository.save(new FieldAssignment(report, officer, AssignmentStatus.ASSIGNED, null));
         }
+        notificationRepository.save(notificationFor(review));
         return toDetail(report);
     }
 
-    /** Sets the report to DISMISSED and saves the review with the reason. */
+    /** Sets the report to DISMISSED, saves the review with the reason and notifies the reporter. */
     @Transactional
     public ReportDetailDto dismiss(User reviewer, Long reportId, DismissRequest request) {
         requireSecurity(reviewer);
@@ -135,7 +143,9 @@ public class ReviewService {
         requireWaitingForReview(report);
         report.setStatus(ReportStatus.DISMISSED);
         reportRepository.save(report);
-        reviewRepository.save(new ReportReview(report, reviewer, ReviewDecision.DISMISSED, null, reason, null));
+        ReportReview review = reviewRepository.save(
+                new ReportReview(report, reviewer, ReviewDecision.DISMISSED, null, reason, null));
+        notificationRepository.save(notificationFor(review));
         return toDetail(report);
     }
 
@@ -157,6 +167,19 @@ public class ReviewService {
                 .orElseThrow(() -> new NotFoundException("No assignment with id " + assignmentId + "."));
         assignment.setStatus(request.status());
         return toAssignment(assignmentRepository.save(assignment));
+    }
+
+    /** Builds the unread notification that tells the reporter about a review, with the reason when dismissed. */
+    public static Notification notificationFor(ReportReview review) {
+        IncidentReport report = review.getReport();
+        String displayId = String.format(Locale.ROOT, "CSR-%04d", report.getReportId());
+        boolean confirmed = review.getDecision() == ReviewDecision.CONFIRMED;
+        String message = confirmed
+                ? "Your report " + displayId + " was confirmed. Security is responding."
+                : "Your report " + displayId + " was dismissed. Reason: " + review.getReason() + ".";
+        return new Notification(report.getUser(), report,
+                confirmed ? NotificationType.REPORT_CONFIRMED : NotificationType.REPORT_DISMISSED,
+                message, false, review.getReviewedAt());
     }
 
     private IncidentReport findReport(Long reportId) {
