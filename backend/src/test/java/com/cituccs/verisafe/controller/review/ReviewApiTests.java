@@ -29,6 +29,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import com.cituccs.verisafe.config.CurrentUserArgumentResolver;
+import com.cituccs.verisafe.entity.alerts.Notification;
+import com.cituccs.verisafe.entity.alerts.NotificationType;
 import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.entity.reporting.Corroboration;
 import com.cituccs.verisafe.entity.reporting.IncidentCategory;
@@ -36,6 +38,7 @@ import com.cituccs.verisafe.entity.reporting.IncidentReport;
 import com.cituccs.verisafe.entity.reporting.ReportStatus;
 import com.cituccs.verisafe.entity.review.AssignmentStatus;
 import com.cituccs.verisafe.entity.review.FieldAssignment;
+import com.cituccs.verisafe.repository.alerts.NotificationRepository;
 import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.repository.reporting.CorroborationRepository;
 import com.cituccs.verisafe.repository.reporting.IncidentCategoryRepository;
@@ -73,6 +76,9 @@ class ReviewApiTests {
     @Autowired
     private FieldAssignmentRepository assignmentRepository;
 
+    @Autowired
+    private NotificationRepository notificationRepository;
+
     private MockMvc mockMvc;
     private User reporter;
     private User villanueva;
@@ -90,6 +96,7 @@ class ReviewApiTests {
     @AfterEach
     void deleteTestReports() {
         for (IncidentReport report : createdReports) {
+            notificationRepository.deleteAll(notificationsFor(report));
             assignmentRepository.deleteAll(assignmentRepository.findByReport(report));
             reviewRepository.deleteAll(reviewRepository.findAll().stream()
                     .filter(review -> review.getReport().getReportId().equals(report.getReportId()))
@@ -158,6 +165,35 @@ class ReviewApiTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("already CONFIRMED")));
         assertThat(assignmentRepository.findByReport(report)).hasSize(2);
+        assertThat(notificationsFor(report)).hasSize(1);
+    }
+
+    @Test
+    void confirmAndDismissNotifyTheReporter() throws Exception {
+        IncidentReport confirmed = createReport("Theft", 3, 10, ReportStatus.PENDING_REVIEW);
+        IncidentReport dismissed = createReport("Theft", 3, 10, ReportStatus.UNVERIFIED);
+
+        sendJson(post("/api/review/reports/{reportId}/confirm", confirmed.getReportId()), villanueva,
+                "{\"priority\":\"HIGH\",\"officerIds\":[" + villanueva.getUserId() + "]}")
+                .andExpect(status().isOk());
+        sendJson(post("/api/review/reports/{reportId}/dismiss", dismissed.getReportId()), villanueva,
+                "{\"reason\":\"Duplicate\"}")
+                .andExpect(status().isOk());
+
+        assertThat(notificationsFor(confirmed)).singleElement().satisfies(notification -> {
+            assertThat(notification.getUser().getUserId()).isEqualTo(reporter.getUserId());
+            assertThat(notification.getType()).isEqualTo(NotificationType.REPORT_CONFIRMED);
+            assertThat(notification.getMessage()).isEqualTo(
+                    "Your report " + displayId(confirmed) + " was confirmed. Security is responding.");
+            assertThat(notification.isRead()).isFalse();
+        });
+        assertThat(notificationsFor(dismissed)).singleElement().satisfies(notification -> {
+            assertThat(notification.getUser().getUserId()).isEqualTo(reporter.getUserId());
+            assertThat(notification.getType()).isEqualTo(NotificationType.REPORT_DISMISSED);
+            assertThat(notification.getMessage()).isEqualTo(
+                    "Your report " + displayId(dismissed) + " was dismissed. Reason: Duplicate.");
+            assertThat(notification.isRead()).isFalse();
+        });
     }
 
     @Test
@@ -203,6 +239,16 @@ class ReviewApiTests {
                 .session(sessionFor(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
+    }
+
+    private List<Notification> notificationsFor(IncidentReport report) {
+        return notificationRepository.findAll().stream()
+                .filter(notification -> notification.getReport().getReportId().equals(report.getReportId()))
+                .toList();
+    }
+
+    private String displayId(IncidentReport report) {
+        return String.format("CSR-%04d", report.getReportId());
     }
 
     private MockHttpSession sessionFor(User user) {
