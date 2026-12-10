@@ -7,7 +7,7 @@ React + Vite + Tailwind frontend, Spring Boot + MySQL backend. BSIT group projec
 | Member | GitHub | Feature | Owns |
 |---|---|---|---|
 | Hanz Ivan Hermosada | `hanzivanhermosada` | Incident Reporting (campus user, phone screens) | `reporting` |
-| Kharl Patrick Cedeño | `kharlpatrickcedeno` | Report Reviewing & Verification (security console) | `review` + the shared core |
+| Kharl Patrick Cedeño | `kharlpatrickcedeno` | Report Reviewing & Verification (security console) | `review` |
 | Gavin Rian Luyao | `gavinrianluyao` | Alerts & Notifications, plus registration, login/logout, password recovery, edit account | `alerts`, `account` |
 
 ## Quick start
