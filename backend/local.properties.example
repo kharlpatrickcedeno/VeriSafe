@@ -12,5 +12,7 @@ spring.datasource.password=
 # verisafe.account.mail-from=no-reply@example.com
 # verisafe.account.frontend-url=http://localhost:5173
 
-# Password the seeded demo users (officers included) sign in with. Only applies to users without one yet.
+# Password assigned to seeded users that do not have one yet. Override with VERISAFE_DEMO_PASSWORD.
 # verisafe.account.demo-password=verisafe123
+# Without SMTP, reset links are logged so local password recovery still works.
+# verisafe.account.log-reset-link=true

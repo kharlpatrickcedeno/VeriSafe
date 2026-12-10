@@ -13,6 +13,7 @@ import com.cituccs.verisafe.config.AccountFeature;
 import com.cituccs.verisafe.config.CurrentUser;
 import com.cituccs.verisafe.config.CurrentUserArgumentResolver;
 import com.cituccs.verisafe.dto.account.AccountMessageDto;
+import com.cituccs.verisafe.dto.account.ChangePasswordRequest;
 import com.cituccs.verisafe.dto.account.ForgotPasswordRequest;
 import com.cituccs.verisafe.dto.account.LoginRequest;
 import com.cituccs.verisafe.dto.account.RegisterRequest;
@@ -64,6 +65,12 @@ public class AccountController {
     @PatchMapping("/me")
     public UserDto updateProfile(@CurrentUser User user, @Valid @RequestBody UpdateProfileRequest request) {
         return UserDto.from(accountService.updateProfile(user, request));
+    }
+
+    @PatchMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@CurrentUser User user, @Valid @RequestBody ChangePasswordRequest request) {
+        accountService.changePassword(user, request);
     }
 
     @PostMapping("/forgot-password")

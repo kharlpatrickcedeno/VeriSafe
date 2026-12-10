@@ -55,10 +55,26 @@ export function ForgotPasswordPage() {
       {token ? (
         <form className="grid gap-4" onSubmit={resetPassword}>
           <FormField id="password" label="New password" error={resetMutation.error?.fieldErrors?.password}>
-            <Input id="password" name="password" type="password" autoComplete="new-password" required />
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+            />
           </FormField>
           <FormField id="confirmPassword" label="Confirm password">
-            <Input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" required />
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+            />
           </FormField>
           <FormStatus>{formError || resetMutation.error?.message}</FormStatus>
           <Button type="submit" disabled={resetMutation.isPending}>

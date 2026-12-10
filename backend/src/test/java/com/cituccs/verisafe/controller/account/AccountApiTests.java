@@ -28,6 +28,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.cituccs.verisafe.dto.account.ChangePasswordRequest;
+import com.cituccs.verisafe.dto.account.ForgotPasswordRequest;
 import com.cituccs.verisafe.dto.account.LoginRequest;
 import com.cituccs.verisafe.dto.account.RegisterRequest;
 import com.cituccs.verisafe.dto.account.ResetPasswordRequest;
@@ -172,6 +174,76 @@ class AccountApiTests {
     }
 
     @Test
+    void changePasswordRequiresTheCurrentPasswordAndInvalidatesResetTokens() throws Exception {
+        String email = uniqueEmail();
+        String oldPassword = "OldChangePassword123";
+        String newPassword = "NewChangePassword123";
+        MvcResult registration = mockMvc.perform(post("/api/account/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RegisterRequest("Change Test", email, oldPassword))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        MockHttpSession session = sessionFrom(registration);
+        User user = userRepository.findByEmail(email).orElseThrow();
+
+        PasswordResetToken resetToken = new PasswordResetToken();
+        resetToken.setUser(user);
+        resetToken.setTokenHash(hashToken("change-password-reset-token-012345678901"));
+        resetToken.setExpiresAt(LocalDateTime.now().plusMinutes(10));
+        resetToken = resetTokenRepository.save(resetToken);
+
+        mockMvc.perform(patch("/api/account/password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new ChangePasswordRequest(oldPassword, newPassword))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(patch("/api/account/password")
+                .session(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new ChangePasswordRequest("WrongPassword123", newPassword))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Current password is incorrect."));
+
+        mockMvc.perform(patch("/api/account/password")
+                .session(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new ChangePasswordRequest(oldPassword, newPassword))))
+                .andExpect(status().isNoContent());
+
+        User updatedUser = userRepository.findById(user.getUserId()).orElseThrow();
+        assertThat(passwordHashService.matches(oldPassword, updatedUser.getPasswordHash())).isFalse();
+        assertThat(passwordHashService.matches(newPassword, updatedUser.getPasswordHash())).isTrue();
+        assertThat(resetTokenRepository.findById(resetToken.getTokenId()).orElseThrow().getUsedAt()).isNotNull();
+
+        mockMvc.perform(post("/api/account/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new LoginRequest(email, oldPassword))))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/account/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new LoginRequest(email, newPassword))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void changePasswordRejectsReusingTheCurrentPassword() throws Exception {
+        String email = uniqueEmail();
+        String password = "SameChangePassword123";
+        MvcResult registration = mockMvc.perform(post("/api/account/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new RegisterRequest("Change Test", email, password))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(patch("/api/account/password")
+                .session(sessionFrom(registration))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new ChangePasswordRequest(password, password))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("New password must be different from the current password."));
+    }
+
+    @Test
     void logoutInvalidatesTheAuthenticatedSession() throws Exception {
         MvcResult registration = mockMvc.perform(post("/api/account/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -209,6 +281,28 @@ class AccountApiTests {
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/users/me").session(session))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forgotPasswordStillCreatesATokenWhenLocalEmailLoggingIsAvailable() throws Exception {
+        String email = uniqueEmail();
+        User user = new User("Reset Request Test", email, Role.CAMPUS_USER);
+        user.setPasswordHash(passwordHashService.encode("ResetRequestPassword123"));
+        userRepository.save(user);
+
+        mockMvc.perform(post("/api/account/forgot-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new ForgotPasswordRequest(email))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message")
+                        .value("If an account exists for that email, reset instructions will be sent."));
+
+        assertThat(resetTokenRepository.findByUser(user))
+                .hasSize(1)
+                .allSatisfy(token -> {
+                    assertThat(token.getUsedAt()).isNull();
+                    assertThat(token.getExpiresAt()).isAfter(LocalDateTime.now());
+                });
     }
 
     @Test
@@ -259,6 +353,13 @@ class AccountApiTests {
         }
         if (body instanceof UpdateProfileRequest request) {
             return "{\"name\":" + quote(request.name()) + ",\"email\":" + quote(request.email()) + "}";
+        }
+        if (body instanceof ChangePasswordRequest request) {
+            return "{\"currentPassword\":" + quote(request.currentPassword())
+                    + ",\"newPassword\":" + quote(request.newPassword()) + "}";
+        }
+        if (body instanceof ForgotPasswordRequest request) {
+            return "{\"email\":" + quote(request.email()) + "}";
         }
         if (body instanceof ResetPasswordRequest request) {
             return "{\"token\":" + quote(request.token()) + ",\"password\":" + quote(request.password()) + "}";

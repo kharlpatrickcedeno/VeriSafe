@@ -25,22 +25,36 @@ public class PasswordResetEmailService {
     private final String fromAddress;
     private final String frontendUrl;
     private final long resetTokenTtlMinutes;
+    private final boolean logResetLink;
 
     public PasswordResetEmailService(
             ObjectProvider<MailSender> mailSenderProvider,
             @Value("${spring.mail.host:}") String smtpHost,
             @Value("${verisafe.account.mail-from:}") String fromAddress,
             @Value("${verisafe.account.frontend-url:http://localhost:5173}") String frontendUrl,
-            @Value("${verisafe.account.reset-token-ttl-minutes:30}") long resetTokenTtlMinutes) {
+            @Value("${verisafe.account.reset-token-ttl-minutes:30}") long resetTokenTtlMinutes,
+            @Value("${verisafe.account.log-reset-link:true}") boolean logResetLink) {
         this.mailSender = mailSenderProvider.getIfAvailable();
         this.smtpHost = smtpHost;
         this.fromAddress = fromAddress;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
         this.resetTokenTtlMinutes = resetTokenTtlMinutes;
+        this.logResetLink = logResetLink;
     }
 
     boolean isConfigured() {
         return mailSender != null && StringUtils.hasText(smtpHost) && StringUtils.hasText(fromAddress);
+    }
+
+    /** When SMTP is unavailable, the reset link can be written to the backend log for local demos. */
+    boolean shouldLogResetLink() {
+        return logResetLink;
+    }
+
+    /** Builds the one-time link the account owner opens to choose a new password. */
+    String buildResetLink(String rawToken) {
+        return frontendUrl + "/forgot-password?token="
+                + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
     }
 
     /** Sends a one-time password reset link to the account owner. */
@@ -50,8 +64,7 @@ public class PasswordResetEmailService {
                     HttpStatus.SERVICE_UNAVAILABLE, "Password reset email is not configured. Set MAIL_HOST and MAIL_FROM.");
         }
 
-        String link = frontendUrl + "/forgot-password?token="
-                + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
+        String link = buildResetLink(rawToken);
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(user.getEmail());

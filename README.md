@@ -18,7 +18,7 @@ Full steps and fixes for common errors: **[docs/SETUP.md](docs/SETUP.md)**.
 2. Copy `backend/local.properties.example` to `backend/local.properties` and add your MySQL root password.
 3. Backend: `cd backend`, then `.\mvnw spring-boot:run` → <http://localhost:8080/api/users>
 4. Frontend, in a second terminal: `cd frontend`, `npm install`, `npm run dev` → <http://localhost:5173>
-5. Pick users in the two "Sign in as" menus, then open `/app` (phone) and `/console`.
+5. Sign in at `/login` with a seeded account (password `verisafe123`) or register a new one, then open `/app` (phone) or `/console`.
 
 ## Docs
 

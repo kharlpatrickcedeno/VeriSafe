@@ -63,11 +63,23 @@ export function useUpdateProfile() {
       apiFetch('/api/account/me', {
         method: 'PATCH',
         json: profile,
-        surface: 'app',
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['me', 'app'] })
+      void queryClient.invalidateQueries({ queryKey: ['me'] })
       toast.success('Account changes saved.')
+    },
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (passwords) =>
+      apiFetch('/api/account/password', {
+        method: 'PATCH',
+        json: passwords,
+      }),
+    onSuccess: () => {
+      toast.success('Password changed.')
     },
   })
 }

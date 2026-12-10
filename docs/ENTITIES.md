@@ -54,7 +54,7 @@ Read anything; write only your own tables. The only exceptions:
 | longitude | `Double` | `longitude` | nullable |
 | deviceToken | `String` | `device_token` | nullable: null means alerts to this user fail |
 | createdAt | `LocalDateTime` | `created_at` | not null, not updatable |
-| passwordHash | `String` | `password_hash` | nullable. Only an encoded hash, never a raw password. Seeded users get the demo password from `AccountSeeder`. Owned by Luyao. |
+| passwordHash | `String` | `password_hash` | nullable (null means the user can't sign in yet). Only an encoded hash, never a raw password. Seeded non-admin accounts without one get the demo password from `AccountSeeder`. Owned by Luyao. |
 
 Repository `repository.common.UserRepository`: `findByEmail`, `findByRole`, `findByRole(Role, Sort)`.
 Read by: everyone. Written by: `UserSeeder`; Luyao's account feature owns `passwordHash` and may update account profile fields.
@@ -311,4 +311,4 @@ Plus `corroboration` rows linking the three Harassment reports to each other. Th
 
 ### Luyao `@Order(5)`
 
-Every user with a null `passwordHash` (campus users and officers; never `ADMIN`) gets the demo password from `verisafe.account.demo-password`, default `verisafe123`. It is hashed once and the same hash is reused, so startup stays fast. A hash that is already set is never overwritten. No password-reset tokens are seeded.
+`AccountSeeder` gives every seeded non-admin account with a null or blank `passwordHash` the demo password from `verisafe.account.demo-password` (default `verisafe123`, override with `VERISAFE_DEMO_PASSWORD`). It is hashed once and the same hash is reused, so startup stays fast. A hash that is already set is never overwritten. No usable password-reset tokens are seeded.
