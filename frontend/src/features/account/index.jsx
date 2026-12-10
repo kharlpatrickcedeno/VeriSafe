@@ -17,7 +17,9 @@ const account = {
     { path: '/app/account', element: <AccountPage />, surface: 'app', label: 'Account' },
     { path: '/console/account', element: <AccountPage />, surface: 'console', label: 'Account' },
   ],
-  phoneTabs: [],
+  phoneTabs: [
+    { to: '/app/account', label: 'Account', icon: UserRound, order: 90 },
+  ],
   consoleNav: [
     { to: '/console/account', label: 'Account', icon: UserRound, order: 90 },
   ],
