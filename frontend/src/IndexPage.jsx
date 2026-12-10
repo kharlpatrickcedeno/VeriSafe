@@ -1,17 +1,22 @@
 // Owner: Common
 import { Link } from 'react-router'
-import { Button } from '@/components/ui/button'
 import { useUsers } from '@/core/api/users'
+import { HomeRedirect } from '@/core/components/RequireSurface'
 import { UserSwitcher } from '@/core/components/UserSwitcher'
 import { features, isEnabled } from '@/core/features'
 
+/** Accounts on: send the user to their own area. Accounts off: the dev page for single-feature runs. */
 export function IndexPage() {
+  return isEnabled('account') ? <HomeRedirect /> : <PickerPage />
+}
+
+function PickerPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold">VeriSafe</h1>
       <p className="mt-1 text-sm text-muted-foreground">Campus Safety Reporting &amp; Verification System</p>
 
-      {isEnabled('account') ? <AccountLinks /> : <SignInAsPickers />}
+      <SignInAsPickers />
 
       <div className="mt-8 flex flex-col gap-4">
         {features.length === 0 && <p className="text-sm text-muted-foreground">No features enabled.</p>}
@@ -40,24 +45,6 @@ export function IndexPage() {
         })}
       </div>
     </div>
-  )
-}
-
-function AccountLinks() {
-  return (
-    <>
-      <p className="mt-4 text-sm text-muted-foreground">
-        Sign in with an account to continue, or register as a campus user.
-      </p>
-      <div className="mt-4 flex gap-2">
-        <Button asChild><Link to="/login">Sign in</Link></Button>
-        <Button asChild variant="outline"><Link to="/register">Register</Link></Button>
-      </div>
-      <div className="mt-6 grid gap-2 sm:grid-cols-2">
-        <Button asChild variant="outline"><Link to="/app">Open campus app</Link></Button>
-        <Button asChild variant="outline"><Link to="/console">Open security console</Link></Button>
-      </div>
-    </>
   )
 }
 

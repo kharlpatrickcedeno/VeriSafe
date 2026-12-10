@@ -5,7 +5,7 @@ import reporting from '@/features/reporting'
 import review from '@/features/review'
 
 // Each feature's index.js exports { id, name, owner, routes, phoneTabs, consoleNav, phoneBanner? }:
-//   routes:     [{ path, element, surface: 'app' | 'console' | 'public', label? }]  absolute paths; labeled ones are listed on the index page
+//   routes:     [{ path, element, surface: 'app' | 'console' | 'public', label? }]  absolute paths; labeled ones are listed on the index page when accounts are off
 //   phoneTabs:  [{ to, label, icon, order, badge? }]  badge is a component shown next to the label
 //   consoleNav: [{ to, label, icon, order }]
 //   phoneBanner: a component shown at the top of the phone frame

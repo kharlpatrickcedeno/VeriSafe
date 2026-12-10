@@ -5,6 +5,7 @@ import { ConsoleLayout } from '@/core/components/ConsoleLayout'
 import { FrameHome } from '@/core/components/FrameHome'
 import { NotFound } from '@/core/components/NotFound'
 import { PhoneFrame } from '@/core/components/PhoneFrame'
+import { RequireSurface } from '@/core/components/RequireSurface'
 import { consoleNav, phoneTabs, routesFor } from '@/core/features'
 import { IndexPage } from './IndexPage'
 
@@ -16,7 +17,7 @@ const router = createBrowserRouter([
   { path: '/', element: <IndexPage /> },
   {
     path: '/app',
-    element: <PhoneFrame />,
+    element: <RequireSurface surface="app"><PhoneFrame /></RequireSurface>,
     children: [
       { index: true, element: <FrameHome firstPath={phoneTabs[0]?.to} /> },
       ...toRoutes('app'),
@@ -25,7 +26,7 @@ const router = createBrowserRouter([
   },
   {
     path: '/console',
-    element: <ConsoleLayout />,
+    element: <RequireSurface surface="console"><ConsoleLayout /></RequireSurface>,
     children: [
       { index: true, element: <FrameHome firstPath={consoleNav[0]?.to} /> },
       ...toRoutes('console'),
