@@ -1,5 +1,6 @@
-// Owner: Luyao — Accounts (registration, login/logout, password recovery, edit account). Branch: feature/user-auth
+// Owner: Luyao — Accounts (registration, login/logout, password recovery/change, edit account). Branch: feature/user-auth
 
+import { UserRound } from 'lucide-react'
 import { AccountPage } from './AccountPage'
 import { ForgotPasswordPage } from './ForgotPasswordPage'
 import { LoginPage } from './LoginPage'
@@ -14,9 +15,12 @@ const account = {
     { path: '/register', element: <RegisterPage />, surface: 'public' },
     { path: '/forgot-password', element: <ForgotPasswordPage />, surface: 'public' },
     { path: '/app/account', element: <AccountPage />, surface: 'app', label: 'Account' },
+    { path: '/console/account', element: <AccountPage />, surface: 'console', label: 'Account' },
   ],
   phoneTabs: [],
-  consoleNav: [],
+  consoleNav: [
+    { to: '/console/account', label: 'Account', icon: UserRound, order: 90 },
+  ],
 }
 
 export default account

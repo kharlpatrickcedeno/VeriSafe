@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.cituccs.verisafe.config.AccountFeature;
 import com.cituccs.verisafe.dto.account.AccountMessageDto;
+import com.cituccs.verisafe.dto.account.ChangePasswordRequest;
 import com.cituccs.verisafe.dto.account.ForgotPasswordRequest;
 import com.cituccs.verisafe.dto.account.LoginRequest;
 import com.cituccs.verisafe.dto.account.RegisterRequest;
@@ -90,6 +91,21 @@ public class AccountService {
         return user;
     }
 
+    /** Changes the signed-in user's password after checking their current password. */
+    @Transactional
+    public void changePassword(User user, ChangePasswordRequest request) {
+        if (!passwordHashService.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+        if (passwordHashService.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from the current password.");
+        }
+
+        user.setPasswordHash(passwordHashService.encode(request.newPassword()));
+        userRepository.save(user);
+        markOutstandingResetTokensUsed(user, LocalDateTime.now());
+    }
+
     /** Updates the current user's display name and unique email address. */
     @Transactional
     public User updateProfile(User user, UpdateProfileRequest request) {
@@ -107,7 +123,8 @@ public class AccountService {
     /** Creates and emails a one-time token without revealing whether the email is registered. */
     @Transactional
     public AccountMessageDto requestPasswordReset(ForgotPasswordRequest request) {
-        if (!resetEmailService.isConfigured()) {
+        boolean emailConfigured = resetEmailService.isConfigured();
+        if (!emailConfigured && !resetEmailService.shouldLogResetLink()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE, "Password reset email is not configured. Set MAIL_HOST and MAIL_FROM.");
         }
@@ -118,11 +135,7 @@ public class AccountService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        for (PasswordResetToken oldToken : resetTokenRepository.findByUser(user)) {
-            if (oldToken.getUsedAt() == null) {
-                oldToken.setUsedAt(now);
-            }
-        }
+        markOutstandingResetTokensUsed(user, now);
 
         String rawToken = createResetToken();
         PasswordResetToken resetToken = new PasswordResetToken();
@@ -130,6 +143,12 @@ public class AccountService {
         resetToken.setTokenHash(hashResetToken(rawToken));
         resetToken.setExpiresAt(now.plusMinutes(resetTokenTtlMinutes));
         resetTokenRepository.save(resetToken);
+
+        if (!emailConfigured) {
+            log.warn("Password reset email is not configured. Reset link for {}: {}",
+                    user.getEmail(), resetEmailService.buildResetLink(rawToken));
+            return new AccountMessageDto(RESET_REQUEST_MESSAGE);
+        }
 
         try {
             resetEmailService.sendResetLink(user, rawToken);
@@ -152,10 +171,13 @@ public class AccountService {
         User user = token.getUser();
         user.setPasswordHash(passwordHashService.encode(request.password()));
         userRepository.save(user);
+        markOutstandingResetTokensUsed(user, now);
+    }
 
-        for (PasswordResetToken userToken : resetTokenRepository.findByUser(user)) {
-            if (userToken.getUsedAt() == null) {
-                userToken.setUsedAt(now);
+    private void markOutstandingResetTokensUsed(User user, LocalDateTime now) {
+        for (PasswordResetToken token : resetTokenRepository.findByUser(user)) {
+            if (token.getUsedAt() == null) {
+                token.setUsedAt(now);
             }
         }
     }

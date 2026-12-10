@@ -18,7 +18,7 @@ import com.cituccs.verisafe.entity.common.User;
 import com.cituccs.verisafe.repository.common.UserRepository;
 import com.cituccs.verisafe.service.account.PasswordHashService;
 
-/** Gives seeded users without a password the demo password, so they can sign in. */
+/** Gives every seeded non-admin account the demo password without overwriting an existing hash. */
 @Component
 @AccountFeature
 @Order(5)
@@ -41,10 +41,11 @@ public class AccountSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         List<User> users = userRepository.findAll().stream()
-                .filter(user -> user.getPasswordHash() == null && user.getRole() != Role.ADMIN)
+                .filter(user -> user.getRole() != Role.ADMIN)
+                .filter(user -> user.getPasswordHash() == null || user.getPasswordHash().isBlank())
                 .toList();
         if (users.isEmpty()) {
-            log.info("AccountSeeder: every user already has a password, skipping.");
+            log.info("AccountSeeder: every seeded non-admin account already has a password.");
             return;
         }
 
@@ -52,6 +53,6 @@ public class AccountSeeder implements ApplicationRunner {
         String hash = passwordHashService.encode(demoPassword);
         users.forEach(user -> user.setPasswordHash(hash));
         userRepository.saveAll(users);
-        log.info("AccountSeeder: set the demo password for {} users.", users.size());
+        log.info("AccountSeeder: set the demo password on {} seeded account(s).", users.size());
     }
 }

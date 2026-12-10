@@ -1,24 +1,36 @@
 // Owner: Luyao
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useLogout, useMe } from '@/core/api/users'
 import { PhoneHeader } from '@/core/components/PhoneFrame'
 import { useSession } from '@/core/session/useSession'
-import { useUpdateProfile } from './api'
+import { useChangePassword, useUpdateProfile } from './api'
 import { FormField, FormStatus } from './components'
 
 export function AccountPage() {
   const navigate = useNavigate()
-  const { userId } = useSession()
+  const session = useSession()
+  const { userId } = session
   const user = useMe()
   const logout = useLogout()
   const updateProfile = useUpdateProfile()
+  const changePassword = useChangePassword()
+  const [passwordError, setPasswordError] = useState('')
+
+  const header = session.surface === 'console'
+    ? (
+        <header className="border-b px-4 py-3 md:px-6">
+          <h1 className="text-lg font-semibold">Account</h1>
+        </header>
+      )
+    : <PhoneHeader title="Account" />
 
   if (userId == null) {
     return (
       <>
-        <PhoneHeader title="Account" />
+        {header}
         <div className="grid gap-3 p-4">
           <p className="text-sm text-muted-foreground">Sign in to view your account.</p>
           <Button asChild>
@@ -32,7 +44,7 @@ export function AccountPage() {
   if (user.isPending) {
     return (
       <>
-        <PhoneHeader title="Account" />
+        {header}
         <p className="p-4 text-sm text-muted-foreground" role="status">Loading account…</p>
       </>
     )
@@ -41,7 +53,7 @@ export function AccountPage() {
   if (user.isError) {
     return (
       <>
-        <PhoneHeader title="Account" />
+        {header}
         <p className="p-4 text-sm text-destructive" role="alert">{user.error.message}</p>
       </>
     )
@@ -56,10 +68,29 @@ export function AccountPage() {
     })
   }
 
+  function submitPassword(event) {
+    event.preventDefault()
+    setPasswordError('')
+    const form = event.currentTarget
+    if (form.newPassword.value !== form.confirmPassword.value) {
+      setPasswordError('Passwords do not match.')
+      return
+    }
+    changePassword.mutate(
+      {
+        currentPassword: form.currentPassword.value,
+        newPassword: form.newPassword.value,
+      },
+      {
+        onSuccess: () => form.reset(),
+      },
+    )
+  }
+
   return (
     <>
-      <PhoneHeader title="Account" />
-      <div className="grid gap-4 p-4">
+      {header}
+      <div className="grid gap-4 p-4 md:p-6">
         <p className="text-sm text-muted-foreground">Update the name and email on your account.</p>
         <form className="grid gap-4" key={user.data.userId} onSubmit={submit}>
           <FormField id="name" label="Full name" error={updateProfile.error?.fieldErrors?.name}>
@@ -79,6 +110,47 @@ export function AccountPage() {
           <FormStatus>{updateProfile.error?.message}</FormStatus>
           <Button type="submit" disabled={updateProfile.isPending}>
             {updateProfile.isPending ? 'Saving…' : 'Save changes'}
+          </Button>
+        </form>
+        <form className="grid gap-4 border-t pt-4" onSubmit={submitPassword}>
+          <div>
+            <h2 className="text-sm font-semibold">Change password</h2>
+            <p className="text-sm text-muted-foreground">Use your current password to choose a new one.</p>
+          </div>
+          <FormField id="currentPassword" label="Current password" error={changePassword.error?.fieldErrors?.currentPassword}>
+            <Input
+              id="currentPassword"
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </FormField>
+          <FormField id="newPassword" label="New password" error={changePassword.error?.fieldErrors?.newPassword}>
+            <Input
+              id="newPassword"
+              name="newPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+            />
+          </FormField>
+          <FormField id="confirmPassword" label="Confirm new password" error={passwordError}>
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+            />
+          </FormField>
+          <FormStatus>{changePassword.error?.message}</FormStatus>
+          <Button type="submit" variant="outline" disabled={changePassword.isPending}>
+            {changePassword.isPending ? 'Updating…' : 'Update password'}
           </Button>
         </form>
         <FormStatus>{logout.error?.message}</FormStatus>

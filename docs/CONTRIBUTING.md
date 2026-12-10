@@ -163,9 +163,9 @@ public class ReviewController {
 | Hermosada (reporting) | `/app/report`, `/app/report/submitted/:id`, `/app/reports`, `/app/reports/:id` | Phone tabs: Report, My Reports |
 | Cedeño (review) | `/console/queue`, `/console/queue/:id`, `/console/assignments` | Console nav: Review Queue, Assignments |
 | Luyao (alerts) | `/console/alerts`, `/console/alerts/new`, `/app/map`, `/app/inbox`, `/app/alerts/:id` | Phone tabs: Map, Inbox. Console nav: Alerts. Phone banner: incoming alert |
-| Luyao (account) | `/login`, `/register`, `/forgot-password` (public), `/app/account` | — |
+| Luyao (account) | `/login`, `/register`, `/forgot-password` (public), `/app/account`, `/console/account` | Console nav: Account |
 
-Suggested tab/nav `order` values: Report 10, My Reports 20, Map 30, Inbox 40; Review Queue 10, Assignments 20, Alerts 30.
+Suggested tab/nav `order` values: Report 10, My Reports 20, Map 30, Inbox 40; Review Queue 10, Assignments 20, Alerts 30, Account 90.
 
 ## Repository settings (Kharl, once)
 

@@ -22,7 +22,7 @@ class PasswordResetEmailServiceTest {
     void sendsAResetLinkToTheAccountEmail() {
         MailSender mailSender = mock(MailSender.class);
         PasswordResetEmailService service = new PasswordResetEmailService(
-                available(mailSender), "smtp.example.test", "no-reply@example.test", "https://verisafe.example/", 45);
+                available(mailSender), "smtp.example.test", "no-reply@example.test", "https://verisafe.example/", 45, false);
         User user = new User("Test User", "user@example.test", Role.CAMPUS_USER);
 
         service.sendResetLink(user, "reset-token");
@@ -39,12 +39,22 @@ class PasswordResetEmailServiceTest {
     @Test
     void reportsMissingSmtpConfigurationInsteadOfSilentlyDroppingTheResetEmail() {
         PasswordResetEmailService service = new PasswordResetEmailService(
-                available(mock(MailSender.class)), "", "", "http://localhost:5173", 30);
+                available(mock(MailSender.class)), "", "", "http://localhost:5173", 30, false);
         User user = new User("Test User", "user@example.test", Role.CAMPUS_USER);
 
         assertThatThrownBy(() -> service.sendResetLink(user, "reset-token"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("MAIL_HOST");
+    }
+
+    @Test
+    void buildsTheSameResetLinkForEmailAndForLocalLogging() {
+        PasswordResetEmailService service = new PasswordResetEmailService(
+                available(mock(MailSender.class)), "", "", "https://verisafe.example/", 30, true);
+
+        assertThat(service.shouldLogResetLink()).isTrue();
+        assertThat(service.buildResetLink("token with spaces"))
+                .isEqualTo("https://verisafe.example/forgot-password?token=token+with+spaces");
     }
 
     private static ObjectProvider<MailSender> available(MailSender mailSender) {

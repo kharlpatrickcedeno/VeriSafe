@@ -93,6 +93,7 @@ class AccountServiceTest {
         UserRepository userRepository = org.mockito.Mockito.mock(UserRepository.class);
         PasswordResetEmailService emailService = org.mockito.Mockito.mock(PasswordResetEmailService.class);
         when(emailService.isConfigured()).thenReturn(false);
+        when(emailService.shouldLogResetLink()).thenReturn(false);
         AccountService service = new AccountService(
                 userRepository,
                 org.mockito.Mockito.mock(PasswordResetTokenRepository.class),
@@ -105,6 +106,36 @@ class AccountServiceTest {
                 .extracting(error -> ((ResponseStatusException) error).getStatusCode())
                 .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
         verify(userRepository, never()).findByEmail(any());
+    }
+
+    @Test
+    void missingSmtpConfigurationLogsTheResetLinkForLocalDevelopment() {
+        UserRepository userRepository = org.mockito.Mockito.mock(UserRepository.class);
+        PasswordResetTokenRepository tokenRepository = org.mockito.Mockito.mock(PasswordResetTokenRepository.class);
+        PasswordResetEmailService emailService = org.mockito.Mockito.mock(PasswordResetEmailService.class);
+        User user = new User("Test User", "person@example.test", Role.CAMPUS_USER);
+        when(emailService.isConfigured()).thenReturn(false);
+        when(emailService.shouldLogResetLink()).thenReturn(true);
+        when(emailService.buildResetLink(any())).thenReturn("http://localhost:5173/forgot-password?token=raw");
+        when(userRepository.findByEmail("person@example.test")).thenReturn(Optional.of(user));
+        when(tokenRepository.findByUser(user)).thenReturn(List.of());
+        when(tokenRepository.save(any(PasswordResetToken.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        AccountService service = new AccountService(
+                userRepository,
+                tokenRepository,
+                org.mockito.Mockito.mock(PasswordHashService.class),
+                emailService,
+                30);
+
+        var response = service.requestPasswordReset(new ForgotPasswordRequest("person@example.test"));
+
+        assertThat(response.message())
+                .isEqualTo("If an account exists for that email, reset instructions will be sent.");
+        verify(tokenRepository).save(any(PasswordResetToken.class));
+        verify(emailService).buildResetLink(any());
+        verify(emailService, never()).sendResetLink(any(), any());
     }
 
     @Test

@@ -59,7 +59,7 @@ Install these, then **close and reopen your terminal** so it sees them.
    notepad backend\local.properties                                     # macOS: open -e backend/local.properties
    ```
    Type your MySQL root password after `spring.datasource.password=` and save. This file is in `.gitignore`, so it never goes to GitHub. That keeps your password private, and everyone keeps their own.
-   Password-reset email is optional for local development. To enable it, uncomment and fill the SMTP settings in `backend\local.properties`, or set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, and `VERISAFE_FRONTEND_URL` in the environment. Keep SMTP credentials out of Git; set `VERISAFE_COOKIE_SECURE=true` when serving over HTTPS.
+   Password-reset email is optional for local development. Without SMTP, `/forgot-password` writes the reset link to the backend log so you can still test recovery; set `VERISAFE_LOG_RESET_LINK=false` to turn that off. To send real email, uncomment and fill the SMTP settings in `backend\local.properties`, or set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, and `VERISAFE_FRONTEND_URL` in the environment. Keep SMTP credentials out of Git; set `VERISAFE_COOKIE_SECURE=true` when serving over HTTPS.
 3. **Start it** (pick one). The first run downloads Maven and the libraries, which takes a few minutes.
    - **IntelliJ:** with `backend` open, wait for the Maven sync to finish (progress bar at the bottom), then open `VerisafeApplication.java` → green ▶ next to `main`.
    - **Terminal:**
@@ -85,7 +85,7 @@ npm install     # first time, and whenever package.json changed
 npm run dev     # prints  Local: http://localhost:5173/
 ```
 
-Open <http://localhost:5173>. Sign in at `/login`, then open `/app` (phone) or `/console`. Every seeded user has the demo password `verisafe123`: use `juan.cruz@cit.edu` for the phone app, or an officer (`ramon.villanueva@cit.edu`, `liza.ocampo@cit.edu`, `dennis.abella@cit.edu`) for the console. You can also register a new campus account at `/register`. The app and console share one server session; signing in as another account changes the authenticated account for both. The header displays the signed-in account and provides sign-out. Password recovery at `/forgot-password` requires the optional SMTP settings above; without them, the endpoint responds that email delivery is unavailable. Stop with Ctrl+C.
+Open <http://localhost:5173>. Sign in at `/login`, then open `/app` (phone) or `/console`. Every seeded user has the demo password `verisafe123`: use `juan.cruz@cit.edu` for the phone app, or an officer (`ramon.villanueva@cit.edu`, `liza.ocampo@cit.edu`, `dennis.abella@cit.edu`) for the console. You can also register a new campus account at `/register`. The app and console share one server session; signing in as another account changes the authenticated account for both. The header displays the signed-in account and provides sign-out. Existing password hashes are never overwritten (override the seeded password with `VERISAFE_DEMO_PASSWORD`). Signed-in users can update their profile or use **Change password** on `/app/account` (campus users) or `/console/account` (security users). Password recovery at `/forgot-password` uses SMTP when configured; otherwise the reset link appears in the backend log. Stop with Ctrl+C.
 
 **Only your feature, frontend:**
 ```powershell
@@ -168,10 +168,10 @@ Search this page (Ctrl+F) for a few words of your error.
 | What you see | Why | Fix |
 |---|---|---|
 | Index page: **Backend: Not reachable. Is the backend running on port 8080?** and the terminal shows `[vite] http proxy error: /api/users` `AggregateError [ECONNREFUSED]` | The backend isn't running | Start the backend ([section 3](#3-run-the-backend)), then refresh |
-| Sign-in says the backend cannot be reached | Backend down | Start the backend, then refresh |
+| Sign-in says the backend cannot be reached | Backend down | Start the backend, then refresh. Sign in with a registered account, a seeded account (password `verisafe123`), or a provisioned security account. |
 | Accounts off: "Sign in as" shows **Backend offline**, or the list is empty | Backend down, no users in the database, or the backend still has accounts on | Start the backend with `verisafe.features.account=false`. Empty list? [Reset the database](#7-reset-the-database) |
 | **Invalid email or password** for a seeded user | Wrong password, or that user's password was changed earlier | Use `verisafe123`. If it was changed, use Forgot password or [reset the database](#7-reset-the-database) |
-| Password recovery says email delivery is unavailable | SMTP is not configured | Configure the optional SMTP settings in `backend\local.properties` or environment variables; check the backend log for delivery errors |
+| Password recovery says email delivery is unavailable | SMTP is not configured and reset-link logging is off | Leave `VERISAFE_LOG_RESET_LINK` on for local development, or configure the optional SMTP settings in `backend\local.properties`; check the backend log for delivery errors |
 | `npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open '…\VeriSafe\package.json'` | You ran npm in the repo root, not in `frontend/` | `cd frontend` first |
 | `'vite' is not recognized as an internal or external command` / `sh: vite: command not found` | Packages aren't installed | `npm install` in `frontend/` |
 | `You are using Node.js 18.x. Vite requires Node.js version 20.19+ or 22.12+.` | Node is too old | Install the current Node LTS, reopen the terminal |
